@@ -1,0 +1,57 @@
+"""Finetune a video model: python -m bench.run_finetune videomae-s-k400 --blocks -1"""
+import argparse
+import json
+import os
+import time
+
+import torch
+
+from bench import data
+from bench.finetune import evaluate_model, freeze_except_last, load_classifier, to_tensor, train
+from bench.models import SPECS
+
+OUT_DIR = os.path.join(data.ROOT, "results", "finetune")
+
+
+def load_xy(clips, spec):
+    xs = [to_tensor(data.read_frames(os.path.join(data.VIDEO_DIR, c.path), spec.n_frames), spec) for c in clips]
+    return xs, [c.label for c in clips]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("model", choices=[n for n, s in SPECS.items() if s.kind == "video"])
+    ap.add_argument("--blocks", type=int, default=-1, help="last N blocks to train; -1 = all")
+    ap.add_argument("--epochs", type=int, default=8)
+    ap.add_argument("--lr", type=float, default=5e-5)
+    ap.add_argument("--batch-size", type=int, default=4)
+    ap.add_argument("--save", action="store_true", help="save the finetuned model")
+    args = ap.parse_args()
+
+    torch.set_num_threads(os.cpu_count())
+    spec = SPECS[args.model]
+    splits = data.load_splits()
+    model = load_classifier(spec)
+    n_train = freeze_except_last(model, args.blocks)
+    tag = f"{args.model}_{'full' if args.blocks < 0 else f'last{args.blocks}'}"
+    print(f"{tag}: {n_train / 1e6:.1f}M trainable params")
+
+    tr, va, te = (load_xy(splits[k], spec) for k in ("train", "val", "test"))
+    t0 = time.time()
+    model, hist = train(model, tr, va, epochs=args.epochs, lr=args.lr, batch_size=args.batch_size)
+    metrics = evaluate_model(model, te)
+    print(f"{tag}: test acc {metrics['accuracy']:.3f} auc {metrics['roc_auc']:.3f}")
+
+    os.makedirs(OUT_DIR, exist_ok=True)
+    result = {"model": args.model, "method": "finetune (all blocks)" if args.blocks < 0 else
+              f"finetune (last {args.blocks} blocks + head)", "trainable_params_m": round(n_train / 1e6, 2),
+              "args": vars(args), "train_minutes": round((time.time() - t0) / 60, 1),
+              "history": hist, "test": metrics}
+    with open(os.path.join(OUT_DIR, f"{tag}.json"), "w") as f:
+        json.dump(result, f, indent=1)
+    if args.save:
+        model.save_pretrained(os.path.join(data.ROOT, "checkpoints", tag))
+
+
+if __name__ == "__main__":
+    main()
