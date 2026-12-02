@@ -1,3 +1,4 @@
+import os
 import yaml
 
 class DotDict:
@@ -9,7 +10,7 @@ class DotDict:
                 setattr(self, key, value)
 
 def load_config():
-    config_path = "C:\\Users\\calcolatore\\Desktop\\violence-detector\\settings\\config.yaml"
+    config_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.yaml")
     try:
         with open(config_path, 'r') as file:
             config_dict = yaml.safe_load(file)
