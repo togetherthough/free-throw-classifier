@@ -3,3 +3,8 @@ __pycache__/
 *.pyc
 *.keras
 .ipynb_checkpoints/
+.venv/
+checkpoints/
+results/features/
+data/videos.zip
+.pytest_cache/

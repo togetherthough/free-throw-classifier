@@ -1,0 +1,10 @@
+# Benchmark of foundation models (CPU). Install torch from the CPU index first:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+transformers>=4.53
+opencv-python-headless
+scikit-learn
+numpy
+pyyaml
+sentencepiece
+huggingface_hub
+pytest
