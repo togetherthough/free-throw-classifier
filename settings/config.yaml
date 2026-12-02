@@ -9,5 +9,8 @@ frames:
 
 training:
   EPOCHS: 10
-  DATA_NUM: 20
+  DATA_NUM: 110
   
+dataset:
+  PATH: data/videos
+  CLASS_NAMES: [Missed, Made]

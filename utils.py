@@ -30,8 +30,8 @@ def load_video(path, max_frames= config.frames.MAX_FRAMES, resize = (config.fram
     return np.array(frames)
 
 
-def prepare_dataset(folder_path):
-    class_names = ["NonViolence", "Violence"]
+def prepare_dataset(folder_path=config.dataset.PATH):
+    class_names = config.dataset.CLASS_NAMES
     x, y = [], []
     for class_index, class_name in enumerate(class_names):
         class_folder = os.path.join(folder_path, class_name)
