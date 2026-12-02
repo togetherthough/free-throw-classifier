@@ -11,19 +11,22 @@ def load_video(path, max_frames= config.frames.MAX_FRAMES, resize = (config.fram
     cap = cv2.VideoCapture(path)
     frames = []
     try:
-        frame_count = 0
         while True:
             ret, frame = cap.read()
-            if not ret or frame_count >= max_frames:
+            if not ret:
                 break
             frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             frame = cv2.resize(frame, resize)
             frames.append(frame.astype(dtype))
-            frame_count += 1
 
     finally:
         cap.release()
-        
+
+    # Sample evenly across the whole clip so the end of the shot is kept.
+    if len(frames) > max_frames:
+        idx = np.linspace(0, len(frames) - 1, max_frames).astype(int)
+        frames = [frames[i] for i in idx]
+
     while len(frames) < max_frames:
         frames.append(frames[-1].astype(dtype))
 
