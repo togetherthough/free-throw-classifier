@@ -97,7 +97,7 @@ class VideoUploadFrame(tk.Frame):
 class App(TkinterDnD.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Video Upload and Player")
+        self.title("Basketball Shot Classifier")
         self.geometry("800x600")
         
         VideoUploadFrame(self)
