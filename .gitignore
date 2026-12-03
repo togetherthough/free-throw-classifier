@@ -8,3 +8,4 @@ checkpoints/
 results/features/
 data/videos.zip
 .pytest_cache/
+results/*.log
