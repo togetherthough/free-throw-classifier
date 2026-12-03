@@ -1,0 +1,32 @@
+[
+ {
+  "model": "xclip-b32",
+  "method": "zero-shot (text prompts)",
+  "test": {
+   "n": 60,
+   "accuracy": 0.4666666666666667,
+   "acc_ci95": [
+    0.35,
+    0.6
+   ],
+   "balanced_accuracy": 0.5,
+   "f1_made": 0.6363636363636364,
+   "roc_auc": 0.4665178571428572
+  }
+ },
+ {
+  "model": "clip-b32",
+  "method": "zero-shot (text prompts)",
+  "test": {
+   "n": 60,
+   "accuracy": 0.5833333333333334,
+   "acc_ci95": [
+    0.4666666666666667,
+    0.7
+   ],
+   "balanced_accuracy": 0.5535714285714286,
+   "f1_made": 0.1935483870967742,
+   "roc_auc": 0.5256696428571429
+  }
+ }
+]
