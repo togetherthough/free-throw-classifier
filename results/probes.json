@@ -1,0 +1,222 @@
+[
+ {
+  "model": "videomae-s-k400",
+  "method": "linear probe (clip)",
+  "test": {
+   "n": 60,
+   "accuracy": 0.65,
+   "acc_ci95": [
+    0.5333333333333333,
+    0.7666666666666667
+   ],
+   "balanced_accuracy": 0.6450892857142857,
+   "f1_made": 0.6037735849056604,
+   "roc_auc": 0.6651785714285713
+  },
+  "cv5": {
+   "accuracy": 0.565,
+   "roc_auc": 0.597952629466078
+  },
+  "sec_per_clip": 0.643
+ },
+ {
+  "model": "videomae-b-k400",
+  "method": "linear probe (clip)",
+  "test": {
+   "n": 60,
+   "accuracy": 0.65,
+   "acc_ci95": [
+    0.5333333333333333,
+    0.7666666666666667
+   ],
+   "balanced_accuracy": 0.6473214285714286,
+   "f1_made": 0.6181818181818182,
+   "roc_auc": 0.7310267857142857
+  },
+  "cv5": {
+   "accuracy": 0.635,
+   "roc_auc": 0.6510437575270975
+  },
+  "sec_per_clip": 1.351
+ },
+ {
+  "model": "timesformer-b-k400",
+  "method": "linear probe (clip)",
+  "test": {
+   "n": 60,
+   "accuracy": 0.6666666666666666,
+   "acc_ci95": [
+    0.55,
+    0.7833333333333333
+   ],
+   "balanced_accuracy": 0.6651785714285714,
+   "f1_made": 0.6428571428571429,
+   "roc_auc": 0.7332589285714286
+  },
+  "cv5": {
+   "accuracy": 0.665,
+   "roc_auc": 0.7171818546768367
+  },
+  "sec_per_clip": 1.781
+ },
+ {
+  "model": "xclip-b32",
+  "method": "linear probe (clip)",
+  "test": {
+   "n": 60,
+   "accuracy": 0.65,
+   "acc_ci95": [
+    0.5333333333333333,
+    0.7666666666666667
+   ],
+   "balanced_accuracy": 0.6316964285714286,
+   "f1_made": 0.4878048780487805,
+   "roc_auc": 0.6897321428571428
+  },
+  "cv5": {
+   "accuracy": 0.615,
+   "roc_auc": 0.6565636290646327
+  },
+  "sec_per_clip": 0.297
+ },
+ {
+  "model": "vjepa2-l",
+  "method": "linear probe (clip)",
+  "test": {
+   "n": 60,
+   "accuracy": 0.65,
+   "acc_ci95": [
+    0.5333333333333333,
+    0.7666666666666667
+   ],
+   "balanced_accuracy": 0.6428571428571428,
+   "f1_made": 0.5882352941176471,
+   "roc_auc": 0.7176339285714286
+  },
+  "cv5": {
+   "accuracy": 0.665,
+   "roc_auc": 0.7100562023283822
+  },
+  "sec_per_clip": 9.059
+ },
+ {
+  "model": "clip-b32",
+  "method": "linear probe (mean)",
+  "test": {
+   "n": 60,
+   "accuracy": 0.7833333333333333,
+   "acc_ci95": [
+    0.6666666666666666,
+    0.8833333333333333
+   ],
+   "balanced_accuracy": 0.7834821428571428,
+   "f1_made": 0.7719298245614035,
+   "roc_auc": 0.8638392857142858
+  },
+  "cv5": {
+   "accuracy": 0.735,
+   "roc_auc": 0.775692492974709
+  },
+  "sec_per_clip": 2.291
+ },
+ {
+  "model": "clip-b32",
+  "method": "linear probe (seg4)",
+  "test": {
+   "n": 60,
+   "accuracy": 0.7,
+   "acc_ci95": [
+    0.5833333333333334,
+    0.8166666666666667
+   ],
+   "balanced_accuracy": 0.6941964285714286,
+   "f1_made": 0.6538461538461539,
+   "roc_auc": 0.7712053571428571
+  },
+  "cv5": {
+   "accuracy": 0.735,
+   "roc_auc": 0.7832195905258932
+  },
+  "sec_per_clip": 2.291
+ },
+ {
+  "model": "siglip-b16",
+  "method": "linear probe (mean)",
+  "test": {
+   "n": 60,
+   "accuracy": 0.7166666666666667,
+   "acc_ci95": [
+    0.6,
+    0.8333333333333334
+   ],
+   "balanced_accuracy": 0.7142857142857143,
+   "f1_made": 0.6909090909090909,
+   "roc_auc": 0.7946428571428572
+  },
+  "cv5": {
+   "accuracy": 0.675,
+   "roc_auc": 0.7277197912484946
+  },
+  "sec_per_clip": 1.784
+ },
+ {
+  "model": "siglip-b16",
+  "method": "linear probe (seg4)",
+  "test": {
+   "n": 60,
+   "accuracy": 0.7333333333333333,
+   "acc_ci95": [
+    0.6166666666666667,
+    0.8333333333333334
+   ],
+   "balanced_accuracy": 0.7299107142857143,
+   "f1_made": 0.7037037037037037,
+   "roc_auc": 0.7723214285714286
+  },
+  "cv5": {
+   "accuracy": 0.67,
+   "roc_auc": 0.7360497792051386
+  },
+  "sec_per_clip": 1.784
+ },
+ {
+  "model": "dinov2-s",
+  "method": "linear probe (mean)",
+  "test": {
+   "n": 60,
+   "accuracy": 0.7166666666666667,
+   "acc_ci95": [
+    0.6,
+    0.8166666666666667
+   ],
+   "balanced_accuracy": 0.7142857142857143,
+   "f1_made": 0.6909090909090909,
+   "roc_auc": 0.7857142857142856
+  },
+  "cv5": {
+   "accuracy": 0.695,
+   "roc_auc": 0.7798073063026897
+  },
+  "sec_per_clip": 1.78
+ },
+ {
+  "model": "dinov2-s",
+  "method": "linear probe (seg4)",
+  "test": {
+   "n": 60,
+   "accuracy": 0.6166666666666667,
+   "acc_ci95": [
+    0.5,
+    0.7333333333333333
+   ],
+   "balanced_accuracy": 0.6183035714285714,
+   "f1_made": 0.6101694915254238,
+   "roc_auc": 0.7209821428571428
+  },
+  "cv5": {
+   "accuracy": 0.68,
+   "roc_auc": 0.7422721798474508
+  },
+  "sec_per_clip": 1.78
+ }
+]
