@@ -13,12 +13,12 @@ def test_render_sorts_by_accuracy_and_formats_costs():
         {"model": "clip-b32", "method": "linear probe (mean)", "test": _test_metrics(0.6),
          "cv5": {"accuracy": 0.61, "roc_auc": 0.6}, "sec_per_clip": 0.5},
         {"model": "videomae-s-k400", "method": "finetune (all blocks)", "test": _test_metrics(0.8),
-         "train_minutes": 12.3},
+         "history": [{"sec": 300.0}, {"sec": 360.0}, {"sec": 9000.0}]},   # outlier = PC asleep
         {"model": "xclip-b32", "method": "zero-shot (text prompts)", "test": _test_metrics(0.5)},
     ]
     lines = render(rows).splitlines()
     assert len(lines) == 2 + 3
-    assert "videomae-s-k400" in lines[2] and "12 min train" in lines[2]
+    assert "videomae-s-k400" in lines[2] and "6.0 min/epoch" in lines[2]
     assert "clip-b32" in lines[3] and "0.50 s/clip" in lines[3] and "0.610" in lines[3]
     assert "xclip-b32" in lines[4]
 
