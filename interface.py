@@ -4,7 +4,7 @@ import queue
 import threading
 import tkinter as tk
 import tkinter.font as tkfont
-from tkinter import filedialog
+from tkinter import filedialog, messagebox
 
 import cv2
 from PIL import Image, ImageTk
@@ -229,6 +229,36 @@ class App(TkinterDnD.Tk):
         self.minsize(560, 460)
         self.configure(bg=MAPLE)
         self.frame = VideoUploadFrame(self)
+        self.build_menu()
+        self.protocol("WM_DELETE_WINDOW", self.quit_app)
+
+    def build_menu(self):
+        menubar = tk.Menu(self)
+        file_menu = tk.Menu(menubar, tearoff=False)
+        file_menu.add_command(label="Open clip…", accelerator="Ctrl+O", underline=0,
+                              command=self.frame.upload_video)
+        file_menu.add_separator()
+        file_menu.add_command(label="Quit", accelerator="Ctrl+Q", underline=0, command=self.quit_app)
+        menubar.add_cascade(label="File", menu=file_menu, underline=0)
+        help_menu = tk.Menu(menubar, tearoff=False)
+        help_menu.add_command(label="About", underline=0, command=self.show_about)
+        menubar.add_cascade(label="Help", menu=help_menu, underline=0)
+        self.config(menu=menubar)
+        self.bind("<Control-q>", lambda e: self.quit_app())
+
+    def show_about(self):
+        messagebox.showinfo(
+            "About Free-throw classifier",
+            "Free-throw classifier\n\n"
+            "Labels a free-throw clip as made or missed with frozen CLIP-B/32 "
+            "frame features and a logistic-regression probe.",
+            parent=self)
+
+    def quit_app(self):
+        self.frame.pause_video()
+        if self.frame.cap is not None:
+            self.frame.cap.release()
+        self.destroy()
 
 
 if __name__ == "__main__":
