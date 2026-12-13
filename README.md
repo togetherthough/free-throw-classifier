@@ -73,7 +73,7 @@ cached in `results/features/` and reused unless you pass `--force`.
 Every command logs to the console and to a timestamped file in `results/logs/`
 (debug detail, warnings and any crash traceback). Pass `-v` for debug output on
 the console or `-q` for warnings and errors only. The GUI writes `gui.log` to
-`%LOCALAPPDATA%ree-throw-classifier\` (`~/.free-throw-classifier/` elsewhere).
+`%LOCALAPPDATA%\free-throw-classifier\` (`~/.free-throw-classifier/` elsewhere).
 
 ## Classifier GUI
 
