@@ -75,6 +75,12 @@ Every command logs to the console and to a timestamped file in `results/logs/`
 the console or `-q` for warnings and errors only. The GUI writes `gui.log` to
 `%LOCALAPPDATA%\free-throw-classifier\` (`~/.free-throw-classifier/` elsewhere).
 
+Each result row, feature file and the shipped probe carry a `meta` block: git
+commit (and whether the checkout had uncommitted changes), library versions,
+checkpoint revision, seed, arguments, hashes of the split and the clips used,
+and timing. `bench.report` warns when the rows it combines came from different
+commits or splits, or have no `meta` yet.
+
 ## Classifier GUI
 
 ```bash
