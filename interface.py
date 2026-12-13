@@ -59,12 +59,16 @@ def clock(seconds):
     return f"{m}:{s:02d}"
 
 
-def flat_button(parent, text, command):
-    return tk.Button(parent, text=text, command=command, font=FONT_BUTTON,
-                     bg=LANE, fg=LINE, activebackground=LANE_LIT, activeforeground=LINE,
-                     disabledforeground="#7D8AA8", relief=tk.FLAT, bd=0, padx=px(18), pady=px(7),
-                     cursor="hand2", highlightthickness=px(2), highlightbackground=MAPLE,
-                     highlightcolor=WALNUT, takefocus=True)
+def flat_button(parent, text, command, width=0):
+    b = tk.Button(parent, text=text, command=command, font=FONT_BUTTON, width=width,
+                  bg=LANE, fg=LINE, activebackground=LANE_LIT, activeforeground=LINE,
+                  disabledforeground="#7D8AA8", relief=tk.FLAT, bd=0, padx=px(18), pady=px(7),
+                  cursor="hand2", highlightthickness=px(2), highlightbackground=MAPLE,
+                  highlightcolor=WALNUT, takefocus=True)
+    # Lighten under the pointer, but not while disabled
+    b.bind("<Enter>", lambda e: b.config(bg=LANE_LIT) if str(b["state"]) != tk.DISABLED else None)
+    b.bind("<Leave>", lambda e: b.config(bg=LANE))
+    return b
 
 
 def basketball_icon(size):
@@ -155,7 +159,7 @@ class VideoUploadFrame(tk.Frame):
         controls.grid(row=2, column=0, sticky="ew", pady=(px(14), 0))
         self.file_label = tk.Label(controls, text="", bg=MAPLE, fg=WALNUT, font=FONT_BODY, anchor="w")
         self.file_label.pack(side=tk.LEFT, fill=tk.X, expand=True)
-        self.play_button = flat_button(controls, "Play", self.toggle_play)
+        self.play_button = flat_button(controls, "Play", self.toggle_play, width=5)  # fits "Pause", so nothing shifts
         self.play_button.config(state=tk.DISABLED)
         self.play_button.pack(side=tk.RIGHT)
         self.open_button = flat_button(controls, "Open clip", self.upload_video)
