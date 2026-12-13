@@ -1,56 +1,98 @@
+"""Free-throw classifier GUI: drop a clip, watch it, get the call (made or missed)."""
+import os
 import queue
 import threading
 import tkinter as tk
+import tkinter.font as tkfont
 from tkinter import filedialog
-from PIL import Image, ImageTk
-import os
-from tkinterdnd2 import DND_FILES, TkinterDnD
+
 import cv2
+from PIL import Image, ImageTk
+from tkinterdnd2 import DND_FILES, TkinterDnD
 
 from bench.classifier import DEFAULT_PATH, Classifier
 
-RESULT_COLORS = {"Made": "#1E7B34", "Missed": "#A12622"}
+# Palette, taken from the court
+MAPLE = "#D6A86E"     # hardwood floor: window background
+LANE = "#1E3462"      # painted key: video frame, buttons, working state
+LINE = "#F7F5EF"      # court-line white: text on paint
+NET = "#2F6B45"       # made
+RIM = "#C4441A"       # missed
+WALNUT = "#3B2A17"    # small text on maple
+MAPLE_DARK = "#C4935A"  # empty call plate
+CALL_COLORS = {"Made": NET, "Missed": RIM}
+
+FAMILY = "Bahnschrift"
+FONT_CALL = (f"{FAMILY} SemiBold Condensed", 40)
+FONT_SURE = (FAMILY, 16)
+FONT_STATUS = (FAMILY, 16)
+FONT_BODY = (FAMILY, 12)
+FONT_BUTTON = (f"{FAMILY} SemiBold", 12)
+
+PAD = 24
+VIDEO_TYPES = [("Video files", "*.mp4 *.avi *.mov")]
+
+
+def flat_button(parent, text, command):
+    return tk.Button(parent, text=text, command=command, font=FONT_BUTTON,
+                     bg=LANE, fg=LINE, activebackground="#2B4782", activeforeground=LINE,
+                     disabledforeground="#7D8AA8", relief=tk.FLAT, bd=0, padx=18, pady=7,
+                     cursor="hand2", highlightthickness=2, highlightbackground=MAPLE,
+                     highlightcolor=WALNUT, takefocus=True)
+
 
 class VideoUploadFrame(tk.Frame):
     def __init__(self, master):
-        super().__init__(master)
+        super().__init__(master, bg=MAPLE)
         self.master = master
-        self.pack(fill=tk.BOTH, expand=True)
-        self.sand_color = '#C2B888'
+        self.pack(fill=tk.BOTH, expand=True, padx=PAD, pady=PAD)
+        self.columnconfigure(0, weight=1)
+        self.rowconfigure(0, weight=1)
 
-        self.master.configure(bg=self.sand_color)
+        # Video, framed by the painted lane
+        lane = tk.Frame(self, bg=LANE, padx=10, pady=10)
+        lane.grid(row=0, column=0, sticky="nsew")
+        self.video_label = tk.Label(lane, bg=LANE, fg=LINE, font=(FAMILY, 15),
+                                    text="Drop a free-throw clip here, or open one")
+        self.video_label.pack(fill=tk.BOTH, expand=True)
 
-        # Create video display area
-        self.video_label = tk.Label(self, bg='black')
-        self.video_label.place(relx=0.5, rely=0.35, anchor="center", relwidth=0.8, relheight=0.56)
+        # The call: the one loud element
+        # Fixed height from the call font so the plate doesn't jump between states
+        plate_h = tkfont.Font(font=FONT_CALL).metrics("linespace") + 12
+        self.plate = tk.Frame(self, bg=MAPLE_DARK, height=plate_h)
+        self.plate.grid(row=1, column=0, sticky="ew", pady=(14, 0))
+        self.plate.pack_propagate(False)
+        self.call_label = tk.Label(self.plate, font=FONT_CALL, anchor="w", justify=tk.LEFT, padx=18)
+        self.call_label.pack(side=tk.LEFT, fill=tk.Y)
+        self.sure_label = tk.Label(self.plate, font=FONT_SURE, anchor="e", padx=18)
+        self.sure_label.pack(side=tk.RIGHT, fill=tk.Y)
+        self.plate.bind("<Configure>", lambda e: self.call_label.config(wraplength=max(100, e.width - 40)))
+        self.set_call("No clip yet", bg=MAPLE_DARK, fg=WALNUT, font=FONT_STATUS)
 
-        # Create upload button
-        self.upload_button = tk.Button(self, text="Upload Video", fg=self.sand_color, bg='white', command=self.upload_video)
-        self.upload_button.place(relx=0.5, rely=0.78, anchor="center")
+        # Quiet controls row
+        controls = tk.Frame(self, bg=MAPLE)
+        controls.grid(row=2, column=0, sticky="ew", pady=(14, 0))
+        self.file_label = tk.Label(controls, text="", bg=MAPLE, fg=WALNUT, font=FONT_BODY, anchor="w")
+        self.file_label.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        self.play_button = flat_button(controls, "Play", self.toggle_play)
+        self.play_button.config(state=tk.DISABLED)
+        self.play_button.pack(side=tk.RIGHT)
+        self.open_button = flat_button(controls, "Open clip", self.upload_video)
+        self.open_button.pack(side=tk.RIGHT, padx=(0, 10))
 
-        # Create file name label
-        self.file_label = tk.Label(self, text="", bg=self.sand_color)
-        self.file_label.place(relx=0.5, rely=0.84, anchor="center")
-
-        # Create prediction label
-        self.result_label = tk.Label(self, text="", bg=self.sand_color, font=("Segoe UI", 16, "bold"))
-        self.result_label.place(relx=0.5, rely=0.7, anchor="center")
-
-        # Create playback control buttons
-        self.play_button = tk.Button(self, text="Play", command=self.play_video, state=tk.DISABLED)
-        self.play_button.place(relx=0.45, rely=0.91, anchor="center")
-        
-        self.pause_button = tk.Button(self, text="Pause", command=self.pause_video, state=tk.DISABLED)
-        self.pause_button.place(relx=0.55, rely=0.91, anchor="center")
-
-        # Configure drag and drop
-        self.drop_target_register(DND_FILES)
-        self.dnd_bind('<<Drop>>', self.drop)
+        # Drag and drop anywhere in the window; keyboard shortcuts
+        master.drop_target_register(DND_FILES)
+        master.dnd_bind('<<Drop>>', self.drop)
+        master.bind("<Control-o>", lambda e: self.upload_video())
+        master.bind("<space>", self.on_space)
 
         # Video playback variables
         self.video_path = None
         self.cap = None
         self.is_playing = False
+        self.frame_job = None
+        self.last_frame = None
+        self.video_label.bind("<Configure>", lambda e: self.render(self.last_frame))
 
         # Classification runs in a worker thread; results come back through a queue
         self.classifier = None
@@ -59,8 +101,10 @@ class VideoUploadFrame(tk.Frame):
         self.lock = threading.Lock()  # one model load / prediction at a time
         self.after(100, self.poll_results)
 
+    # --- loading clips -------------------------------------------------
+
     def upload_video(self):
-        file_path = filedialog.askopenfilename(filetypes=[("Video files", "*.mp4 *.avi *.mov")])
+        file_path = filedialog.askopenfilename(filetypes=VIDEO_TYPES)
         if file_path:
             self.process_video(file_path)
 
@@ -73,25 +117,26 @@ class VideoUploadFrame(tk.Frame):
 
     def process_video(self, file_path):
         self.video_path = file_path
-        file_name = os.path.basename(file_path)
-        self.file_label.config(text=f"Selected video: {file_name}")
-        
+        self.file_label.config(text=os.path.basename(file_path))
+        self.pause_video()
         if self.cap is not None:
             self.cap.release()
         self.cap = cv2.VideoCapture(file_path)
         self.show_frame()
-
-        # Enable playback buttons
         self.play_button.config(state=tk.NORMAL)
-        self.pause_button.config(state=tk.NORMAL)
-
         self.classify(file_path)
+
+    # --- the call --------------------------------------------------------
+
+    def set_call(self, text, sure="", bg=LANE, fg=LINE, font=FONT_CALL):
+        self.plate.config(bg=bg)
+        self.call_label.config(text=text, bg=bg, fg=fg, font=font)
+        self.sure_label.config(text=sure, bg=bg, fg=fg)
 
     def classify(self, file_path):
         self.request_id += 1
-        first = self.classifier is None
-        self.result_label.config(fg="black",
-                                 text="Loading model and classifying…" if first else "Classifying…")
+        working = "Loading the model…" if self.classifier is None else "Classifying…"
+        self.set_call(working, font=FONT_STATUS)
         threading.Thread(target=self.classify_worker, args=(self.request_id, file_path), daemon=True).start()
 
     def classify_worker(self, request_id, file_path):
@@ -99,7 +144,8 @@ class VideoUploadFrame(tk.Frame):
             with self.lock:
                 if self.classifier is None:
                     if not os.path.exists(DEFAULT_PATH):
-                        raise FileNotFoundError("No trained model found. Run: python -m bench.classifier")
+                        raise FileNotFoundError(
+                            "No trained model yet. Run python -m bench.classifier first.")
                     self.classifier = Classifier.from_file()
                 pred = self.classifier.predict(file_path)
             self.results.put((request_id, pred, None))
@@ -112,49 +158,78 @@ class VideoUploadFrame(tk.Frame):
             if request_id != self.request_id:
                 continue  # a newer clip was loaded since; drop the stale result
             if err is not None:
-                self.result_label.config(fg="black", text=f"Could not classify: {err}")
+                self.set_call(f"Couldn't classify this clip: {err}", font=FONT_BODY)
             else:
-                self.result_label.config(fg=RESULT_COLORS[pred.label],
-                                         text=f"{pred.label} ({pred.confidence:.0%} confident)")
+                self.set_call(pred.label, f"{pred.confidence:.0%} sure", bg=CALL_COLORS[pred.label])
         self.after(100, self.poll_results)
+
+    # --- playback ----------------------------------------------------------
+
+    def render(self, frame):
+        """Draw an RGB frame letterboxed into the video area, keeping its aspect ratio."""
+        if frame is None:
+            return
+        w, h = self.video_label.winfo_width(), self.video_label.winfo_height()
+        if w < 2 or h < 2:
+            return
+        fh, fw = frame.shape[:2]
+        s = min(w / fw, h / fh)
+        img = Image.fromarray(frame).resize((max(1, int(fw * s)), max(1, int(fh * s))), Image.BILINEAR)
+        photo = ImageTk.PhotoImage(image=img)
+        self.video_label.config(image=photo, text="")
+        self.video_label.image = photo
 
     def show_frame(self):
         if self.cap is not None:
             ret, frame = self.cap.read()
             if ret:
-                frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-                img = Image.fromarray(frame)
-                img = img.resize((int(self.video_label.winfo_width()), int(self.video_label.winfo_height())))
-                photo = ImageTk.PhotoImage(image=img)
-                self.video_label.config(image=photo)
-                self.video_label.image = photo
+                self.last_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                self.render(self.last_frame)
                 return True
         return False
 
+    def on_space(self, event):
+        # A focused button already handles Space itself
+        if self.cap is not None and not isinstance(event.widget, tk.Button):
+            self.toggle_play()
+
+    def toggle_play(self):
+        if self.is_playing:
+            self.pause_video()
+        else:
+            self.play_video()
+
     def play_video(self):
         self.is_playing = True
+        self.play_button.config(text="Pause")
         self.play_next_frame()
 
     def play_next_frame(self):
         if self.is_playing:
             ret = self.show_frame()
             if ret:
-                self.master.after(33, self.play_next_frame)  # ~30 fps
+                self.frame_job = self.master.after(33, self.play_next_frame)  # ~30 fps
             else:
                 self.cap.set(cv2.CAP_PROP_POS_FRAMES, 0)  # Reset to beginning
                 self.play_next_frame()
 
     def pause_video(self):
         self.is_playing = False
+        if self.frame_job is not None:
+            self.master.after_cancel(self.frame_job)
+            self.frame_job = None
+        self.play_button.config(text="Play")
 
-# Main application class
+
 class App(TkinterDnD.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Basketball Shot Classifier")
-        self.geometry("800x600")
-        
+        self.title("Free-throw classifier")
+        self.geometry("800x620")
+        self.minsize(560, 460)
+        self.configure(bg=MAPLE)
         self.frame = VideoUploadFrame(self)
+
 
 if __name__ == "__main__":
     app = App()

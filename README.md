@@ -76,8 +76,8 @@ cached in `results/features/` and reused unless you pass `--force`.
 python interface.py
 ```
 
-Drop a clip on the window (or use **Upload Video**) and it plays the clip and
-labels it **Made** or **Missed** with a confidence score. It uses the best
+Drop a clip on the window (or use **Open clip**, Ctrl+O) and it labels the clip
+**Made** or **Missed** with a confidence score. Space plays and pauses. It uses the best
 benchmark method: frozen CLIP-B/32 frame features, averaged over 16 frames, and
 a logistic-regression probe. The trained probe is committed at
 `models/clip-b32-probe.joblib`. The first clip takes a few seconds while CLIP
