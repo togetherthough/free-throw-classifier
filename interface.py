@@ -20,6 +20,8 @@ LINE = "#F7F5EF"      # court-line white: text on paint
 NET = "#2F6B45"       # made
 RIM = "#C4441A"       # missed
 WALNUT = "#3B2A17"    # small text on maple
+LANE_LIT = "#2B4782"  # lane under a dragged file, hovered buttons
+LINE_MUTED = "#9AA6C4"  # secondary text on paint
 MAPLE_DARK = "#C4935A"  # empty call plate
 CALL_COLORS = {"Made": NET, "Missed": RIM}
 
@@ -45,15 +47,40 @@ def make_dpi_aware():
         ctypes.windll.shcore.SetProcessDpiAwareness(1)
     except (AttributeError, OSError):
         pass  # not Windows, or Windows older than 8.1
+
+
 VIDEO_TYPES = [("Video files", "*.mp4 *.avi *.mov")]
 
 
 def flat_button(parent, text, command):
     return tk.Button(parent, text=text, command=command, font=FONT_BUTTON,
-                     bg=LANE, fg=LINE, activebackground="#2B4782", activeforeground=LINE,
+                     bg=LANE, fg=LINE, activebackground=LANE_LIT, activeforeground=LINE,
                      disabledforeground="#7D8AA8", relief=tk.FLAT, bd=0, padx=px(18), pady=px(7),
                      cursor="hand2", highlightthickness=px(2), highlightbackground=MAPLE,
                      highlightcolor=WALNUT, takefocus=True)
+
+
+def basketball_icon(size):
+    """The window and taskbar icon: a basketball, drawn large and scaled down for clean edges."""
+    big = size * 8
+    img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    m, seam = big // 16, max(1, big // 22)
+    ball = (m, m, big - m, big - m)
+    d.ellipse(ball, fill="#D9692B")
+    c = big // 2
+    d.line((c, m, c, big - m), fill=WALNUT, width=seam)
+    d.line((m, c, big - m, c), fill=WALNUT, width=seam)
+    # the two curved seams, arcs of circles centred off the ball's left and right
+    r = big * 0.5
+    d.arc((c - big * 0.72 - r, c - r, c - big * 0.72 + r, c + r), -60, 60, fill=WALNUT, width=seam)
+    d.arc((c + big * 0.72 - r, c - r, c + big * 0.72 + r, c + r), 120, 240, fill=WALNUT, width=seam)
+    # keep the seams inside the ball, then draw its outline over the cut
+    mask = Image.new("L", img.size, 0)
+    ImageDraw.Draw(mask).ellipse(ball, fill=255)
+    img.putalpha(mask)
+    ImageDraw.Draw(img).ellipse(ball, outline=WALNUT, width=seam)
+    return img.resize((size, size), Image.LANCZOS)
 
 
 class VideoUploadFrame(tk.Frame):
@@ -65,11 +92,25 @@ class VideoUploadFrame(tk.Frame):
         self.rowconfigure(0, weight=1)
 
         # Video, framed by the painted lane
-        lane = tk.Frame(self, bg=LANE, padx=px(10), pady=px(10))
-        lane.grid(row=0, column=0, sticky="nsew")
-        self.video_label = tk.Label(lane, bg=LANE, fg=LINE, font=(FAMILY, 15),
-                                    text="Drop a free-throw clip here, or open one")
+        self.lane = tk.Frame(self, bg=LANE, padx=px(10), pady=px(10))
+        self.lane.grid(row=0, column=0, sticky="nsew")
+        self.video_label = tk.Label(self.lane, bg=LANE)
         self.video_label.pack(fill=tk.BOTH, expand=True)
+
+        # Empty state: what to do, centred in the lane; clicking it opens a clip too
+        self.empty = tk.Frame(self.lane, bg=LANE, cursor="hand2")
+        self.empty.place(relx=0.5, rely=0.5, anchor="center")
+        self.empty_icon = ImageTk.PhotoImage(basketball_icon(px(56)))
+        self.empty_title = tk.Label(self.empty, text="Drop a free-throw clip here",
+                                    bg=LANE, fg=LINE, font=(FAMILY, 16))
+        self.empty_hint = tk.Label(self.empty, text="MP4, AVI or MOV   ·   or press Ctrl+O to browse",
+                                   bg=LANE, fg=LINE_MUTED, font=FONT_BODY)
+        tk.Label(self.empty, image=self.empty_icon, bg=LANE).pack(pady=(0, px(14)))
+        self.empty_title.pack()
+        self.empty_hint.pack(pady=(px(6), 0))
+        for w in (self.empty, *self.empty.winfo_children()):
+            w.configure(cursor="hand2")
+            w.bind("<Button-1>", lambda e: self.upload_video())
 
         # The call: the one loud element
         # Fixed height from the call font so the plate doesn't jump between states
@@ -85,7 +126,7 @@ class VideoUploadFrame(tk.Frame):
         # clam is the one built-in ttk theme whose bar colours can be set.
         style = ttk.Style(self)
         style.theme_use("clam")
-        style.configure("Plate.Horizontal.TProgressbar", troughcolor="#2B4782", background=LINE,
+        style.configure("Plate.Horizontal.TProgressbar", troughcolor=LANE_LIT, background=LINE,
                         bordercolor=LANE, lightcolor=LINE, darkcolor=LINE, thickness=px(6))
         self.progress = ttk.Progressbar(self.plate, style="Plate.Horizontal.TProgressbar",
                                         mode="indeterminate", length=px(160))
@@ -106,6 +147,8 @@ class VideoUploadFrame(tk.Frame):
         # Drag and drop anywhere in the window; keyboard shortcuts
         master.drop_target_register(DND_FILES)
         master.dnd_bind('<<Drop>>', self.drop)
+        master.dnd_bind('<<DropEnter>>', self.drag_enter)
+        master.dnd_bind('<<DropLeave>>', self.drag_leave)
         master.bind("<Control-o>", lambda e: self.upload_video())
         master.bind("<space>", self.on_space)
 
@@ -131,7 +174,21 @@ class VideoUploadFrame(tk.Frame):
         if file_path:
             self.process_video(file_path)
 
+    def light_lane(self, color, title):
+        for w in (self.lane, self.video_label, self.empty, *self.empty.winfo_children()):
+            w.configure(bg=color)
+        self.empty_title.configure(text=title)
+
+    def drag_enter(self, event):
+        self.light_lane(LANE_LIT, "Release to load the clip")
+        return event.action
+
+    def drag_leave(self, event):
+        self.light_lane(LANE, "Drop a free-throw clip here")
+        return event.action
+
     def drop(self, event):
+        self.drag_leave(event)
         # Tk wraps paths containing spaces in braces; splitlist unwraps them
         paths = self.tk.splitlist(event.data)
         file_path = paths[0] if paths else None
@@ -140,6 +197,7 @@ class VideoUploadFrame(tk.Frame):
 
     def process_video(self, file_path):
         self.video_path = file_path
+        self.empty.place_forget()
         self.file_label.config(text=os.path.basename(file_path))
         self.pause_video()
         if self.cap is not None:
@@ -250,29 +308,6 @@ class VideoUploadFrame(tk.Frame):
             self.master.after_cancel(self.frame_job)
             self.frame_job = None
         self.play_button.config(text="Play")
-
-
-def basketball_icon(size):
-    """The window and taskbar icon: a basketball, drawn large and scaled down for clean edges."""
-    big = size * 8
-    img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    m, seam = big // 16, max(1, big // 22)
-    ball = (m, m, big - m, big - m)
-    d.ellipse(ball, fill="#D9692B")
-    c = big // 2
-    d.line((c, m, c, big - m), fill=WALNUT, width=seam)
-    d.line((m, c, big - m, c), fill=WALNUT, width=seam)
-    # the two curved seams, arcs of circles centred off the ball's left and right
-    r = big * 0.5
-    d.arc((c - big * 0.72 - r, c - r, c - big * 0.72 + r, c + r), -60, 60, fill=WALNUT, width=seam)
-    d.arc((c + big * 0.72 - r, c - r, c + big * 0.72 + r, c + r), 120, 240, fill=WALNUT, width=seam)
-    # keep the seams inside the ball, then draw its outline over the cut
-    mask = Image.new("L", img.size, 0)
-    ImageDraw.Draw(mask).ellipse(ball, fill=255)
-    img.putalpha(mask)
-    ImageDraw.Draw(img).ellipse(ball, outline=WALNUT, width=seam)
-    return img.resize((size, size), Image.LANCZOS)
 
 
 class App(TkinterDnD.Tk):
