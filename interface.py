@@ -1,4 +1,5 @@
 """Free-throw classifier GUI: drop a clip, watch it, get the call (made or missed)."""
+import ctypes
 import os
 import queue
 import threading
@@ -30,14 +31,28 @@ FONT_BODY = (FAMILY, 12)
 FONT_BUTTON = (f"{FAMILY} SemiBold", 12)
 
 PAD = 24
+UI_SCALE = 1.0  # screen pixels per design pixel; set from the display's DPI when the app starts
+
+
+def px(n):
+    """A design size in pixels (at 96 dpi) scaled to this screen."""
+    return round(n * UI_SCALE)
+
+
+def make_dpi_aware():
+    """Draw at the screen's real resolution on Windows instead of being bitmap-stretched (blurry)."""
+    try:
+        ctypes.windll.shcore.SetProcessDpiAwareness(1)
+    except (AttributeError, OSError):
+        pass  # not Windows, or Windows older than 8.1
 VIDEO_TYPES = [("Video files", "*.mp4 *.avi *.mov")]
 
 
 def flat_button(parent, text, command):
     return tk.Button(parent, text=text, command=command, font=FONT_BUTTON,
                      bg=LANE, fg=LINE, activebackground="#2B4782", activeforeground=LINE,
-                     disabledforeground="#7D8AA8", relief=tk.FLAT, bd=0, padx=18, pady=7,
-                     cursor="hand2", highlightthickness=2, highlightbackground=MAPLE,
+                     disabledforeground="#7D8AA8", relief=tk.FLAT, bd=0, padx=px(18), pady=px(7),
+                     cursor="hand2", highlightthickness=px(2), highlightbackground=MAPLE,
                      highlightcolor=WALNUT, takefocus=True)
 
 
@@ -45,12 +60,12 @@ class VideoUploadFrame(tk.Frame):
     def __init__(self, master):
         super().__init__(master, bg=MAPLE)
         self.master = master
-        self.pack(fill=tk.BOTH, expand=True, padx=PAD, pady=PAD)
+        self.pack(fill=tk.BOTH, expand=True, padx=px(PAD), pady=px(PAD))
         self.columnconfigure(0, weight=1)
         self.rowconfigure(0, weight=1)
 
         # Video, framed by the painted lane
-        lane = tk.Frame(self, bg=LANE, padx=10, pady=10)
+        lane = tk.Frame(self, bg=LANE, padx=px(10), pady=px(10))
         lane.grid(row=0, column=0, sticky="nsew")
         self.video_label = tk.Label(lane, bg=LANE, fg=LINE, font=(FAMILY, 15),
                                     text="Drop a free-throw clip here, or open one")
@@ -58,35 +73,35 @@ class VideoUploadFrame(tk.Frame):
 
         # The call: the one loud element
         # Fixed height from the call font so the plate doesn't jump between states
-        plate_h = tkfont.Font(font=FONT_CALL).metrics("linespace") + 12
+        plate_h = tkfont.Font(font=FONT_CALL).metrics("linespace") + px(12)
         self.plate = tk.Frame(self, bg=MAPLE_DARK, height=plate_h)
-        self.plate.grid(row=1, column=0, sticky="ew", pady=(14, 0))
+        self.plate.grid(row=1, column=0, sticky="ew", pady=(px(14), 0))
         self.plate.pack_propagate(False)
-        self.call_label = tk.Label(self.plate, font=FONT_CALL, anchor="w", justify=tk.LEFT, padx=18)
+        self.call_label = tk.Label(self.plate, font=FONT_CALL, anchor="w", justify=tk.LEFT, padx=px(18))
         self.call_label.pack(side=tk.LEFT, fill=tk.Y)
-        self.sure_label = tk.Label(self.plate, font=FONT_SURE, anchor="e", padx=18)
+        self.sure_label = tk.Label(self.plate, font=FONT_SURE, anchor="e", padx=px(18))
         self.sure_label.pack(side=tk.RIGHT, fill=tk.Y)
         # Shown in place of the confidence while the model loads or classifies.
         # clam is the one built-in ttk theme whose bar colours can be set.
         style = ttk.Style(self)
         style.theme_use("clam")
         style.configure("Plate.Horizontal.TProgressbar", troughcolor="#2B4782", background=LINE,
-                        bordercolor=LANE, lightcolor=LINE, darkcolor=LINE, thickness=6)
+                        bordercolor=LANE, lightcolor=LINE, darkcolor=LINE, thickness=px(6))
         self.progress = ttk.Progressbar(self.plate, style="Plate.Horizontal.TProgressbar",
-                                        mode="indeterminate", length=160)
-        self.plate.bind("<Configure>", lambda e: self.call_label.config(wraplength=max(100, e.width - 40)))
+                                        mode="indeterminate", length=px(160))
+        self.plate.bind("<Configure>", lambda e: self.call_label.config(wraplength=max(px(100), e.width - px(40))))
         self.set_call("No clip yet", bg=MAPLE_DARK, fg=WALNUT, font=FONT_STATUS)
 
         # Quiet controls row
         controls = tk.Frame(self, bg=MAPLE)
-        controls.grid(row=2, column=0, sticky="ew", pady=(14, 0))
+        controls.grid(row=2, column=0, sticky="ew", pady=(px(14), 0))
         self.file_label = tk.Label(controls, text="", bg=MAPLE, fg=WALNUT, font=FONT_BODY, anchor="w")
         self.file_label.pack(side=tk.LEFT, fill=tk.X, expand=True)
         self.play_button = flat_button(controls, "Play", self.toggle_play)
         self.play_button.config(state=tk.DISABLED)
         self.play_button.pack(side=tk.RIGHT)
         self.open_button = flat_button(controls, "Open clip", self.upload_video)
-        self.open_button.pack(side=tk.RIGHT, padx=(0, 10))
+        self.open_button.pack(side=tk.RIGHT, padx=(0, px(10)))
 
         # Drag and drop anywhere in the window; keyboard shortcuts
         master.drop_target_register(DND_FILES)
@@ -142,7 +157,7 @@ class VideoUploadFrame(tk.Frame):
         self.sure_label.config(text=sure, bg=bg, fg=fg)
         if busy:
             self.sure_label.pack_forget()
-            self.progress.pack(side=tk.RIGHT, padx=18)
+            self.progress.pack(side=tk.RIGHT, padx=px(18))
             self.progress.start(12)
         else:
             self.progress.stop()
@@ -239,10 +254,13 @@ class VideoUploadFrame(tk.Frame):
 
 class App(TkinterDnD.Tk):
     def __init__(self):
+        make_dpi_aware()
         super().__init__()
+        global UI_SCALE
+        UI_SCALE = self.winfo_fpixels("1i") / 96
         self.title("Free-throw classifier")
-        self.geometry("800x620")
-        self.minsize(560, 460)
+        self.geometry(f"{px(800)}x{px(620)}")
+        self.minsize(px(560), px(460))
         self.configure(bg=MAPLE)
         self.frame = VideoUploadFrame(self)
         self.build_menu()
