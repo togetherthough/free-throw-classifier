@@ -22,6 +22,7 @@ RIM = "#C4441A"       # missed
 WALNUT = "#3B2A17"    # small text on maple
 LANE_LIT = "#2B4782"  # lane under a dragged file, hovered buttons
 LINE_MUTED = "#9AA6C4"  # secondary text on paint
+TRACK = "#3A5490"     # unplayed part of the playback bar
 MAPLE_DARK = "#C4935A"  # empty call plate
 CALL_COLORS = {"Made": NET, "Missed": RIM}
 
@@ -50,6 +51,12 @@ def make_dpi_aware():
 
 
 VIDEO_TYPES = [("Video files", "*.mp4 *.avi *.mov")]
+
+
+def clock(seconds):
+    """Seconds as m:ss."""
+    m, s = divmod(int(seconds), 60)
+    return f"{m}:{s:02d}"
 
 
 def flat_button(parent, text, command):
@@ -96,6 +103,16 @@ class VideoUploadFrame(tk.Frame):
         self.lane.grid(row=0, column=0, sticky="nsew")
         self.video_label = tk.Label(self.lane, bg=LANE)
         self.video_label.pack(fill=tk.BOTH, expand=True)
+
+        # Playback bar under the video, shown once a clip is loaded: click or drag to seek
+        self.seek_row = tk.Frame(self.lane, bg=LANE)
+        self.seek = tk.Canvas(self.seek_row, height=px(16), bg=LANE, highlightthickness=0, cursor="hand2")
+        self.seek.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        self.time_label = tk.Label(self.seek_row, bg=LANE, fg=LINE_MUTED, font=FONT_BODY, width=11, anchor="e")
+        self.time_label.pack(side=tk.RIGHT, padx=(px(10), 0))
+        self.seek.bind("<Configure>", lambda e: self.draw_seek())
+        self.seek.bind("<Button-1>", self.seek_to)
+        self.seek.bind("<B1-Motion>", self.seek_to)
 
         # Empty state: what to do, centred in the lane; clicking it opens a clip too
         self.empty = tk.Frame(self.lane, bg=LANE, cursor="hand2")
@@ -158,6 +175,9 @@ class VideoUploadFrame(tk.Frame):
         self.is_playing = False
         self.frame_job = None
         self.last_frame = None
+        self.fps = 30.0
+        self.frames = 0  # frame count, 0 when the container doesn't say
+        self.pos = 0     # index of the frame on screen
         self.video_label.bind("<Configure>", lambda e: self.render(self.last_frame))
 
         # Classification runs in a worker thread; results come back through a queue
@@ -175,7 +195,8 @@ class VideoUploadFrame(tk.Frame):
             self.process_video(file_path)
 
     def light_lane(self, color, title):
-        for w in (self.lane, self.video_label, self.empty, *self.empty.winfo_children()):
+        for w in (self.lane, self.video_label, self.seek_row, self.seek, self.time_label,
+                  self.empty, *self.empty.winfo_children()):
             w.configure(bg=color)
         self.empty_title.configure(text=title)
 
@@ -203,6 +224,13 @@ class VideoUploadFrame(tk.Frame):
         if self.cap is not None:
             self.cap.release()
         self.cap = cv2.VideoCapture(file_path)
+        fps = self.cap.get(cv2.CAP_PROP_FPS)
+        self.fps = fps if 1 <= fps <= 240 else 30.0
+        self.frames = max(0, int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT)))
+        if self.frames > 1:
+            self.seek_row.pack(side=tk.BOTTOM, fill=tk.X, pady=(px(10), 0), before=self.video_label)
+        else:
+            self.seek_row.pack_forget()
         self.show_frame()
         self.play_button.config(state=tk.NORMAL)
         self.classify(file_path)
@@ -274,8 +302,32 @@ class VideoUploadFrame(tk.Frame):
             if ret:
                 self.last_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                 self.render(self.last_frame)
+                self.pos = max(0, int(self.cap.get(cv2.CAP_PROP_POS_FRAMES)) - 1)
+                self.draw_seek()
                 return True
         return False
+
+    def draw_seek(self):
+        c = self.seek
+        c.delete("all")
+        w, h = c.winfo_width(), c.winfo_height()
+        if self.frames < 2 or w < 2:
+            return
+        r, y, thick = px(6), h // 2, px(4)
+        x0, x1 = r, w - r
+        x = x0 + (x1 - x0) * min(1.0, self.pos / (self.frames - 1))
+        c.create_line(x0, y, x1, y, fill=TRACK, width=thick, capstyle=tk.ROUND)
+        c.create_line(x0, y, x, y, fill=LINE, width=thick, capstyle=tk.ROUND)
+        c.create_oval(x - r, y - r, x + r, y + r, fill=LINE, outline="")
+        self.time_label.config(text=f"{clock(self.pos / self.fps)} / {clock(self.frames / self.fps)}")
+
+    def seek_to(self, event):
+        if self.cap is None or self.frames < 2:
+            return
+        r = px(6)
+        frac = (event.x - r) / max(1, self.seek.winfo_width() - 2 * r)
+        self.cap.set(cv2.CAP_PROP_POS_FRAMES, round(min(1.0, max(0.0, frac)) * (self.frames - 1)))
+        self.show_frame()
 
     def on_space(self, event):
         # A focused button already handles Space itself
@@ -297,10 +349,14 @@ class VideoUploadFrame(tk.Frame):
         if self.is_playing:
             ret = self.show_frame()
             if ret:
-                self.frame_job = self.master.after(33, self.play_next_frame)  # ~30 fps
+                # at the clip's own frame rate
+                self.frame_job = self.master.after(max(1, round(1000 / self.fps)), self.play_next_frame)
             else:
-                self.cap.set(cv2.CAP_PROP_POS_FRAMES, 0)  # Reset to beginning
-                self.play_next_frame()
+                self.cap.set(cv2.CAP_PROP_POS_FRAMES, 0)  # loop from the start
+                if self.show_frame():
+                    self.frame_job = self.master.after(max(1, round(1000 / self.fps)), self.play_next_frame)
+                else:
+                    self.pause_video()  # unreadable clip: stop instead of looping forever
 
     def pause_video(self):
         self.is_playing = False
