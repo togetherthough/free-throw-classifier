@@ -70,8 +70,28 @@ python -m bench.report                           # -> results/BENCHMARK.md
 `python -m bench.extract videomae-s-k400 clip-b32` runs a subset; features are
 cached in `results/features/` and reused unless you pass `--force`.
 
-`interface.py` is a small Tkinter video player (drag and drop a clip). It does
-not run a model yet.
+## Classifier GUI
+
+```bash
+python interface.py
+```
+
+Drop a clip on the window (or use **Open clip** or **File > Open clip**, Ctrl+O) and it labels the clip
+**Made** or **Missed** with a confidence score; a bar runs on the result plate while it works. Space plays and
+pauses, and the bar under the video shows the time; click or drag it to seek. It uses the best
+benchmark method: frozen CLIP-B/32 frame features, averaged over 16 frames, and
+a logistic-regression probe. The trained probe is committed at
+`models/clip-b32-probe.joblib`. The first clip takes a few seconds while CLIP
+loads, and each clip after that takes about 1–2 s on CPU.
+
+The shipped probe is trained on all 200 clips, so it has already seen every
+clip in `data/videos/`. On those clips it is close to 100% sure; expect about
+78% accuracy on new free throws (see the benchmark). To retrain it:
+
+```bash
+python -m bench.extract clip-b32
+python -m bench.classifier       # -> models/clip-b32-probe.joblib
+```
 
 ## Tests
 
