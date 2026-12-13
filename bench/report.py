@@ -1,10 +1,14 @@
 """Collect results/*.json into results/BENCHMARK.md: python -m bench.report"""
 import glob
+import argparse
 import json
+import logging
 import os
 
-from bench import data
+from bench import data, log as bench_log
 from bench.models import SPECS
+
+logger = logging.getLogger("bench.report")  # not __name__: it is __main__ under -m
 
 RES = os.path.join(data.ROOT, "results")
 
@@ -49,6 +53,10 @@ def render(rows):
 
 
 def main():
+    ap = argparse.ArgumentParser(description="Write results/BENCHMARK.md.")
+    bench_log.add_verbosity_args(ap)
+    args = ap.parse_args()
+    bench_log.setup("report", args.verbosity)
     rows = load_rows()
     n_test = len(data.load_splits()["test"])
     table = render(rows)
@@ -57,7 +65,8 @@ def main():
         text = f.read().replace("{{TABLE}}", table).replace("{{N_TEST}}", str(n_test))
     with open(os.path.join(RES, "BENCHMARK.md"), "w", encoding="utf-8") as f:
         f.write(text)
-    print(table)
+    logger.debug("wrote %d rows to %s", len(rows), os.path.join(RES, "BENCHMARK.md"))
+    print(table)  # the table is the command's output
 
 
 if __name__ == "__main__":

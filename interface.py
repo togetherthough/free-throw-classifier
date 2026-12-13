@@ -1,5 +1,6 @@
 """Free-throw classifier GUI: drop a clip, watch it, get the call (made or missed)."""
 import ctypes
+import logging
 import os
 import queue
 import threading
@@ -11,7 +12,10 @@ import cv2
 from PIL import Image, ImageDraw, ImageTk
 from tkinterdnd2 import DND_FILES, TkinterDnD
 
+from bench import log as bench_log
 from bench.classifier import DEFAULT_PATH, Classifier
+
+logger = logging.getLogger("gui")
 
 # Palette, taken from the court
 MAPLE = "#D6A86E"     # hardwood floor: window background
@@ -269,8 +273,10 @@ class VideoUploadFrame(tk.Frame):
                             "No trained model yet. Run python -m bench.classifier first.")
                     self.classifier = Classifier.from_file()
                 pred = self.classifier.predict(file_path)
+            logger.info("%s -> %s (p_made %.3f)", os.path.basename(file_path), pred.label, pred.p_made)
             self.results.put((request_id, pred, None))
         except Exception as e:  # report any failure in the window instead of a dead thread
+            logger.exception("could not classify %s", os.path.basename(file_path))
             self.results.put((request_id, None, e))
 
     def poll_results(self):
@@ -412,6 +418,11 @@ class App(TkinterDnD.Tk):
             "frame features and a logistic-regression probe.",
             parent=self)
 
+    def report_callback_exception(self, exc_type, exc, tb):
+        """Tk calls this when an event handler raises; log it instead of only printing to stderr."""
+        logger.error("error in a Tk callback", exc_info=(exc_type, exc, tb))
+        super().report_callback_exception(exc_type, exc, tb)
+
     def quit_app(self):
         self.frame.pause_video()
         if self.frame.cap is not None:
@@ -420,5 +431,7 @@ class App(TkinterDnD.Tk):
 
 
 if __name__ == "__main__":
+    bench_log.setup("gui", log_dir=bench_log.user_log_dir(), filename="gui.log")
+    logger.info("starting")
     app = App()
     app.mainloop()
