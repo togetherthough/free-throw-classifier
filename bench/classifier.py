@@ -16,6 +16,7 @@ import sklearn
 from bench import data, log as bench_log
 from bench.models import SPECS, embed, load_backbone
 from bench.probe import make_probe, pool
+from bench.provenance import run_metadata
 
 logger = logging.getLogger("bench.classifier")  # not __name__: it is __main__ under -m
 
@@ -37,12 +38,17 @@ class Prediction:
         return max(self.p_made, 1.0 - self.p_made)
 
 
-def train(features, clips, name=MODEL_NAME, how=POOLING, seed=0):
-    """Fit a probe on {clip_path: feature} for the given clips. Returns a saveable bundle."""
+def train(features, clips, name=MODEL_NAME, how=POOLING, seed=0, revision=None):
+    """Fit a probe on {clip_path: feature} for the given clips. Returns a saveable bundle.
+
+    revision: commit of the backbone checkpoint the features came from, recorded in bundle["meta"].
+    """
     x = np.stack([pool(features[c.path], how) for c in clips])
     y = np.array([c.label for c in clips])
     return {"model": name, "pooling": how, "probe": make_probe(seed).fit(x, y),
-            "n_train": len(clips), "sklearn": sklearn.__version__}
+            "n_train": len(clips), "sklearn": sklearn.__version__,
+            "meta": run_metadata("classifier.train", args={"pooling": how}, seed=seed, clips=clips,
+                                 models={name: revision})}
 
 
 class Classifier:
@@ -53,7 +59,12 @@ class Classifier:
 
     @classmethod
     def from_file(cls, path=DEFAULT_PATH):
-        return cls(joblib.load(path))
+        bundle = joblib.load(path)
+        if bundle.get("sklearn") != sklearn.__version__:
+            logger.warning("%s was saved with scikit-learn %s but %s is installed; predictions may differ. "
+                           "Retrain with python -m bench.classifier.", path, bundle.get("sklearn"),
+                           sklearn.__version__)
+        return cls(bundle)
 
     def save(self, path=DEFAULT_PATH):
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -76,7 +87,9 @@ class Classifier:
 
 
 def main():
-    from bench.extract import load_features
+    import json
+
+    from bench.extract import FEAT_DIR, load_features
 
     ap = argparse.ArgumentParser(description="Train and save the shipped probe.")
     bench_log.add_verbosity_args(ap)
@@ -84,7 +97,9 @@ def main():
     bench_log.setup("classifier", args.verbosity)
     splits = data.load_splits()
     clips = splits["train"] + splits["val"] + splits["test"]
-    clf = Classifier(train(load_features(MODEL_NAME), clips))
+    with open(os.path.join(FEAT_DIR, f"{MODEL_NAME}.json")) as f:
+        revision = json.load(f).get("meta", {}).get("models", {}).get(MODEL_NAME)
+    clf = Classifier(train(load_features(MODEL_NAME), clips, revision=revision))
     clf.save()
     logger.info("Trained %s (%s) probe on %d clips -> %s", MODEL_NAME, POOLING, len(clips), DEFAULT_PATH)
 

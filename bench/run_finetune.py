@@ -10,6 +10,7 @@ import torch
 from bench import data, log as bench_log
 from bench.finetune import evaluate_model, freeze_except_last, load_classifier, to_tensor, train
 from bench.models import SPECS
+from bench.provenance import hf_revision, run_metadata
 
 logger = logging.getLogger("bench.run_finetune")  # not __name__: it is __main__ under -m
 
@@ -32,6 +33,7 @@ def main():
     bench_log.add_verbosity_args(ap)
     args = ap.parse_args()
     bench_log.setup("run_finetune", args.verbosity)
+    started = time.time()
 
     torch.set_num_threads(os.cpu_count())
     spec = SPECS[args.model]
@@ -51,7 +53,10 @@ def main():
     result = {"model": args.model, "method": "finetune (all blocks)" if args.blocks < 0 else
               f"finetune (last {args.blocks} blocks + head)", "trainable_params_m": round(n_train / 1e6, 2),
               "args": vars(args), "train_minutes": round((time.time() - t0) / 60, 1),
-              "history": hist, "test": metrics}
+              "history": hist, "test": metrics,
+              "meta": run_metadata("run_finetune", started=started, args=args, seed=0,
+                                   clips=splits["train"] + splits["val"] + splits["test"],
+                                   models={args.model: hf_revision(model)})}
     with open(os.path.join(OUT_DIR, f"{tag}.json"), "w") as f:
         json.dump(result, f, indent=1)
     if args.save:

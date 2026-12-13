@@ -10,6 +10,7 @@ import torch
 
 from bench import data, log as bench_log
 from bench.models import SPECS, embed, load_backbone
+from bench.provenance import hf_revision, run_metadata
 
 logger = logging.getLogger("bench.extract")  # not __name__: it is __main__ under -m
 
@@ -40,7 +41,9 @@ def extract(name, clips, log=None):
     os.makedirs(FEAT_DIR, exist_ok=True)
     np.savez_compressed(feature_path(name), paths=np.array(paths), feats=np.stack(feats))
     with open(os.path.join(FEAT_DIR, f"{name}.json"), "w") as f:
-        json.dump({"model": name, "sec_per_clip": round(sec, 3), "shape": list(feats[0].shape)}, f)
+        meta = run_metadata("extract", started=t0, clips=clips, models={name: hf_revision(model)})
+        json.dump({"model": name, "sec_per_clip": round(sec, 3), "shape": list(feats[0].shape),
+                   "meta": meta}, f, indent=1)
     log(f"{name}: {sec:.2f}s/clip, feature shape {feats[0].shape}")
 
 
