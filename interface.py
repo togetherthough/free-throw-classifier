@@ -282,10 +282,10 @@ class App(TkinterDnD.Tk):
         global UI_SCALE
         UI_SCALE = self.winfo_fpixels("1i") / 96
         self.title("Free-throw classifier")
-        w, h = px(800), px(620)
-        # Open centred, a little above the middle where the eye lands
-        x = max(0, (self.winfo_screenwidth() - w) // 2)
-        y = max(0, (self.winfo_screenheight() - h) // 3)
+        # Open centred and a little high, small enough to clear the taskbar
+        sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+        w, h = min(px(800), int(sw * 0.9)), min(px(620), int(sh * 0.8))
+        x, y = (sw - w) // 2, (sh - h) // 4
         self.geometry(f"{w}x{h}+{x}+{y}")
         self.minsize(px(560), px(460))
         self.icons = [ImageTk.PhotoImage(basketball_icon(size)) for size in (64, 32, 16)]
