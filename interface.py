@@ -8,7 +8,7 @@ import tkinter.font as tkfont
 from tkinter import filedialog, messagebox, ttk
 
 import cv2
-from PIL import Image, ImageTk
+from PIL import Image, ImageDraw, ImageTk
 from tkinterdnd2 import DND_FILES, TkinterDnD
 
 from bench.classifier import DEFAULT_PATH, Classifier
@@ -252,6 +252,29 @@ class VideoUploadFrame(tk.Frame):
         self.play_button.config(text="Play")
 
 
+def basketball_icon(size):
+    """The window and taskbar icon: a basketball, drawn large and scaled down for clean edges."""
+    big = size * 8
+    img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    m, seam = big // 16, max(1, big // 22)
+    ball = (m, m, big - m, big - m)
+    d.ellipse(ball, fill="#D9692B")
+    c = big // 2
+    d.line((c, m, c, big - m), fill=WALNUT, width=seam)
+    d.line((m, c, big - m, c), fill=WALNUT, width=seam)
+    # the two curved seams, arcs of circles centred off the ball's left and right
+    r = big * 0.5
+    d.arc((c - big * 0.72 - r, c - r, c - big * 0.72 + r, c + r), -60, 60, fill=WALNUT, width=seam)
+    d.arc((c + big * 0.72 - r, c - r, c + big * 0.72 + r, c + r), 120, 240, fill=WALNUT, width=seam)
+    # keep the seams inside the ball, then draw its outline over the cut
+    mask = Image.new("L", img.size, 0)
+    ImageDraw.Draw(mask).ellipse(ball, fill=255)
+    img.putalpha(mask)
+    ImageDraw.Draw(img).ellipse(ball, outline=WALNUT, width=seam)
+    return img.resize((size, size), Image.LANCZOS)
+
+
 class App(TkinterDnD.Tk):
     def __init__(self):
         make_dpi_aware()
@@ -259,8 +282,14 @@ class App(TkinterDnD.Tk):
         global UI_SCALE
         UI_SCALE = self.winfo_fpixels("1i") / 96
         self.title("Free-throw classifier")
-        self.geometry(f"{px(800)}x{px(620)}")
+        w, h = px(800), px(620)
+        # Open centred, a little above the middle where the eye lands
+        x = max(0, (self.winfo_screenwidth() - w) // 2)
+        y = max(0, (self.winfo_screenheight() - h) // 3)
+        self.geometry(f"{w}x{h}+{x}+{y}")
         self.minsize(px(560), px(460))
+        self.icons = [ImageTk.PhotoImage(basketball_icon(size)) for size in (64, 32, 16)]
+        self.iconphoto(True, *self.icons)
         self.configure(bg=MAPLE)
         self.frame = VideoUploadFrame(self)
         self.build_menu()
