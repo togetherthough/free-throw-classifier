@@ -4,6 +4,8 @@ This is the best method in results/BENCHMARK.md. Train and save it with
     python -m bench.classifier
 which needs the cached features from `python -m bench.extract clip-b32`.
 """
+import argparse
+import logging
 import os
 from dataclasses import dataclass
 
@@ -11,9 +13,11 @@ import joblib
 import numpy as np
 import sklearn
 
-from bench import data
+from bench import data, log as bench_log
 from bench.models import SPECS, embed, load_backbone
 from bench.probe import make_probe, pool
+
+logger = logging.getLogger("bench.classifier")  # not __name__: it is __main__ under -m
 
 MODEL_NAME = "clip-b32"
 POOLING = "mean"
@@ -62,6 +66,7 @@ class Classifier:
     def embed_clip(self, video_path):
         """Backbone features for one video file. Loads the backbone on first use."""
         if self._backbone is None:
+            logger.info("loading %s backbone", self.spec.hf_id)
             self._backbone = load_backbone(self.spec)
         frames = data.read_frames(video_path, self.spec.n_frames)
         return embed(self.spec, self._backbone, frames)
@@ -73,11 +78,15 @@ class Classifier:
 def main():
     from bench.extract import load_features
 
+    ap = argparse.ArgumentParser(description="Train and save the shipped probe.")
+    bench_log.add_verbosity_args(ap)
+    args = ap.parse_args()
+    bench_log.setup("classifier", args.verbosity)
     splits = data.load_splits()
     clips = splits["train"] + splits["val"] + splits["test"]
     clf = Classifier(train(load_features(MODEL_NAME), clips))
     clf.save()
-    print(f"Trained {MODEL_NAME} ({POOLING}) probe on {len(clips)} clips -> {DEFAULT_PATH}")
+    logger.info("Trained %s (%s) probe on %d clips -> %s", MODEL_NAME, POOLING, len(clips), DEFAULT_PATH)
 
 
 if __name__ == "__main__":

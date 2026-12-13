@@ -1,13 +1,17 @@
 """Zero-shot text-prompt baselines (X-CLIP on video, CLIP on frames): python -m bench.zeroshot"""
+import argparse
 import json
+import logging
 import os
 
 import numpy as np
 import torch
 
-from bench import data
+from bench import data, log as bench_log
 from bench.metrics import evaluate
 from bench.models import SPECS, preprocess
+
+logger = logging.getLogger("bench.zeroshot")  # not __name__: it is __main__ under -m
 
 OUT = os.path.join(data.ROOT, "results", "zeroshot.json")
 
@@ -60,6 +64,10 @@ def clip_scores(spec, clips):
 
 
 def main():
+    ap = argparse.ArgumentParser(description="Zero-shot text-prompt baselines.")
+    bench_log.add_verbosity_args(ap)
+    args = ap.parse_args()
+    bench_log.setup("zeroshot", args.verbosity)
     test = data.load_splits()["test"]
     y = [c.label for c in test]
     results = []
@@ -67,7 +75,7 @@ def main():
         p = prompt_probs(clip_scores(SPECS[name], test))
         m = evaluate(y, p)
         results.append({"model": name, "method": "zero-shot (text prompts)", "test": m})
-        print(f"{name}: acc {m['accuracy']:.3f} auc {m['roc_auc']:.3f}")
+        logger.info("%s: acc %.3f auc %.3f", name, m["accuracy"], m["roc_auc"])
     with open(OUT, "w") as f:
         json.dump(results, f, indent=1)
 

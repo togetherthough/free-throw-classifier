@@ -1,14 +1,17 @@
 """Extract and cache frozen features: python -m bench.extract [model ...]"""
 import argparse
 import json
+import logging
 import os
 import time
 
 import numpy as np
 import torch
 
-from bench import data
+from bench import data, log as bench_log
 from bench.models import SPECS, embed, load_backbone
+
+logger = logging.getLogger("bench.extract")  # not __name__: it is __main__ under -m
 
 FEAT_DIR = os.path.join(data.ROOT, "results", "features")
 
@@ -22,7 +25,8 @@ def load_features(name):
     return dict(zip(z["paths"].tolist(), z["feats"]))
 
 
-def extract(name, clips, log=print):
+def extract(name, clips, log=None):
+    log = log or logger.info
     spec = SPECS[name]
     model = load_backbone(spec)
     paths, feats, t0 = [], [], time.time()
@@ -44,13 +48,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("models", nargs="*", default=list(SPECS))
     ap.add_argument("--force", action="store_true")
+    bench_log.add_verbosity_args(ap)
     args = ap.parse_args()
+    bench_log.setup("extract", args.verbosity)
     torch.set_num_threads(os.cpu_count())
     splits = data.load_splits()
     clips = splits["train"] + splits["val"] + splits["test"]
     for name in args.models:
         if os.path.exists(feature_path(name)) and not args.force:
-            print(f"{name}: cached")
+            logger.info("%s: cached", name)
             continue
         extract(name, clips)
 

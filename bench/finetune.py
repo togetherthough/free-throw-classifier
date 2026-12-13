@@ -1,5 +1,6 @@
 """End-to-end (or partial) finetuning of video transformers on CPU."""
 import copy
+import logging
 import time
 
 import numpy as np
@@ -8,6 +9,8 @@ import torch.nn.functional as F
 
 from bench.metrics import evaluate
 from bench.models import preprocess
+
+logger = logging.getLogger(__name__)
 
 
 def load_classifier(spec, num_labels=2):
@@ -69,12 +72,14 @@ def predict(model, xs, batch_size=4):
     return torch.cat(probs).numpy()
 
 
-def train(model, train_xy, val_xy, epochs=8, lr=5e-5, batch_size=4, weight_decay=0.05, seed=0, log=print):
+def train(model, train_xy, val_xy, epochs=8, lr=5e-5, batch_size=4, weight_decay=0.05, seed=0, log=None):
     """train_xy / val_xy: (list of (T,3,H,W) tensors, list of int labels).
 
     Keeps the weights of the epoch with the best val accuracy (ties -> lower val loss).
+    log: callable that receives each epoch's history dict; defaults to this module's logger.
     Returns (model, history).
     """
+    log = log or logger.info
     torch.manual_seed(seed)
     gen = torch.Generator().manual_seed(seed)
     xs, ys = train_xy

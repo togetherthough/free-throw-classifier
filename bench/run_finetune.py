@@ -1,14 +1,17 @@
 """Finetune a video model: python -m bench.run_finetune videomae-s-k400 --blocks -1"""
 import argparse
 import json
+import logging
 import os
 import time
 
 import torch
 
-from bench import data
+from bench import data, log as bench_log
 from bench.finetune import evaluate_model, freeze_except_last, load_classifier, to_tensor, train
 from bench.models import SPECS
+
+logger = logging.getLogger("bench.run_finetune")  # not __name__: it is __main__ under -m
 
 OUT_DIR = os.path.join(data.ROOT, "results", "finetune")
 
@@ -26,7 +29,9 @@ def main():
     ap.add_argument("--lr", type=float, default=5e-5)
     ap.add_argument("--batch-size", type=int, default=4)
     ap.add_argument("--save", action="store_true", help="save the finetuned model")
+    bench_log.add_verbosity_args(ap)
     args = ap.parse_args()
+    bench_log.setup("run_finetune", args.verbosity)
 
     torch.set_num_threads(os.cpu_count())
     spec = SPECS[args.model]
@@ -34,13 +39,13 @@ def main():
     model = load_classifier(spec)
     n_train = freeze_except_last(model, args.blocks)
     tag = f"{args.model}_{'full' if args.blocks < 0 else f'last{args.blocks}'}"
-    print(f"{tag}: {n_train / 1e6:.1f}M trainable params")
+    logger.info("%s: %.1fM trainable params", tag, n_train / 1e6)
 
     tr, va, te = (load_xy(splits[k], spec) for k in ("train", "val", "test"))
     t0 = time.time()
     model, hist = train(model, tr, va, epochs=args.epochs, lr=args.lr, batch_size=args.batch_size)
     metrics = evaluate_model(model, te)
-    print(f"{tag}: test acc {metrics['accuracy']:.3f} auc {metrics['roc_auc']:.3f}")
+    logger.info("%s: test acc %.3f auc %.3f", tag, metrics["accuracy"], metrics["roc_auc"])
 
     os.makedirs(OUT_DIR, exist_ok=True)
     result = {"model": args.model, "method": "finetune (all blocks)" if args.blocks < 0 else
