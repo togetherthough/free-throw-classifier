@@ -27,8 +27,13 @@ def fmt_row(r):
     lo, hi = t["acc_ci95"]
     spec = SPECS.get(r["model"])
     cv = r.get("cv5", {}).get("accuracy")
-    cost = (f"{r['sec_per_clip']:.2f} s/clip" if "sec_per_clip" in r
-            else f"{r['train_minutes']:.0f} min train" if "train_minutes" in r else "")
+    cost = ""
+    if "sec_per_clip" in r:
+        cost = f"{r['sec_per_clip']:.2f} s/clip"
+    elif r.get("history"):
+        # median, not total: wall-clock totals include time the PC spent asleep
+        secs = sorted(h["sec"] for h in r["history"])
+        cost = f"{secs[len(secs) // 2] / 60:.1f} min/epoch"
     return (f"| {r['model']} | {spec.kind if spec else ''} | {r['method']} | **{t['accuracy']:.3f}** "
             f"({lo:.2f}–{hi:.2f}) | {t['roc_auc']:.3f} | {t['f1_made']:.3f} | "
             f"{'' if cv is None else f'{cv:.3f}'} | {cost} |")
