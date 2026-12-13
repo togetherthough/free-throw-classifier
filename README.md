@@ -77,7 +77,7 @@ python interface.py
 ```
 
 Drop a clip on the window (or use **Open clip** or **File > Open clip**, Ctrl+O) and it labels the clip
-**Made** or **Missed** with a confidence score. Space plays and pauses. It uses the best
+**Made** or **Missed** with a confidence score; a bar runs on the result plate while it works. Space plays and pauses. It uses the best
 benchmark method: frozen CLIP-B/32 frame features, averaged over 16 frames, and
 a logistic-regression probe. The trained probe is committed at
 `models/clip-b32-probe.joblib`. The first clip takes a few seconds while CLIP

@@ -4,7 +4,7 @@ import queue
 import threading
 import tkinter as tk
 import tkinter.font as tkfont
-from tkinter import filedialog, messagebox
+from tkinter import filedialog, messagebox, ttk
 
 import cv2
 from PIL import Image, ImageTk
@@ -66,6 +66,14 @@ class VideoUploadFrame(tk.Frame):
         self.call_label.pack(side=tk.LEFT, fill=tk.Y)
         self.sure_label = tk.Label(self.plate, font=FONT_SURE, anchor="e", padx=18)
         self.sure_label.pack(side=tk.RIGHT, fill=tk.Y)
+        # Shown in place of the confidence while the model loads or classifies.
+        # clam is the one built-in ttk theme whose bar colours can be set.
+        style = ttk.Style(self)
+        style.theme_use("clam")
+        style.configure("Plate.Horizontal.TProgressbar", troughcolor="#2B4782", background=LINE,
+                        bordercolor=LANE, lightcolor=LINE, darkcolor=LINE, thickness=6)
+        self.progress = ttk.Progressbar(self.plate, style="Plate.Horizontal.TProgressbar",
+                                        mode="indeterminate", length=160)
         self.plate.bind("<Configure>", lambda e: self.call_label.config(wraplength=max(100, e.width - 40)))
         self.set_call("No clip yet", bg=MAPLE_DARK, fg=WALNUT, font=FONT_STATUS)
 
@@ -128,15 +136,23 @@ class VideoUploadFrame(tk.Frame):
 
     # --- the call --------------------------------------------------------
 
-    def set_call(self, text, sure="", bg=LANE, fg=LINE, font=FONT_CALL):
+    def set_call(self, text, sure="", bg=LANE, fg=LINE, font=FONT_CALL, busy=False):
         self.plate.config(bg=bg)
         self.call_label.config(text=text, bg=bg, fg=fg, font=font)
         self.sure_label.config(text=sure, bg=bg, fg=fg)
+        if busy:
+            self.sure_label.pack_forget()
+            self.progress.pack(side=tk.RIGHT, padx=18)
+            self.progress.start(12)
+        else:
+            self.progress.stop()
+            self.progress.pack_forget()
+            self.sure_label.pack(side=tk.RIGHT, fill=tk.Y)
 
     def classify(self, file_path):
         self.request_id += 1
         working = "Loading the model…" if self.classifier is None else "Classifying…"
-        self.set_call(working, font=FONT_STATUS)
+        self.set_call(working, font=FONT_STATUS, busy=True)
         threading.Thread(target=self.classify_worker, args=(self.request_id, file_path), daemon=True).start()
 
     def classify_worker(self, request_id, file_path):
