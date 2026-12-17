@@ -63,6 +63,100 @@ def clock(seconds):
     return f"{m}:{s:02d}"
 
 
+# --- logic the window uses, kept free of Tk so it can be tested -----------
+
+def clip_fps(reported):
+    """The frame rate to play at: what the container reports, or 30 when that is missing or absurd."""
+    return reported if 1 <= reported <= 240 else 30.0
+
+
+def time_text(pos, frames, fps):
+    """'elapsed / total' for the playback bar."""
+    return f"{clock(pos / fps)} / {clock(frames / fps)}"
+
+
+def knob_x(pos, frames, width, r):
+    """Where the playback bar's knob sits for frame `pos`, inset by the knob radius `r` at both ends."""
+    x0, x1 = r, width - r
+    return x0 + (x1 - x0) * min(1.0, pos / (frames - 1))
+
+
+def frame_at(x, width, frames, r):
+    """The frame a click at `x` on the playback bar seeks to (the inverse of knob_x), clamped to the clip."""
+    frac = (x - r) / max(1, width - 2 * r)
+    return round(min(1.0, max(0.0, frac)) * (frames - 1))
+
+
+def fit_size(frame_w, frame_h, area_w, area_h):
+    """The largest size of a frame_w x frame_h frame that fits the area with its aspect ratio kept,
+    or None while the area is too small to draw in."""
+    if area_w < 2 or area_h < 2:
+        return None
+    s = min(area_w / frame_w, area_h / frame_h)
+    return max(1, int(frame_w * s)), max(1, int(frame_h * s))
+
+
+def call_for(pred, err):
+    """What the result plate shows for a finished classification: (text, confidence text, colour).
+    Colour is None for an error, which keeps the plate's working colour."""
+    if err is not None:
+        return f"Couldn't classify this clip: {err}", "", None
+    return pred.label, f"{pred.confidence:.0%} sure", CALL_COLORS[pred.label]
+
+
+class Classification:
+    """Classifies clips on a worker thread so the window stays responsive.
+
+    Each submit() gets a new request id; results() returns only those for the newest request, so a
+    slow result for a clip that has since been replaced is never shown. The model loads on first use.
+    """
+
+    def __init__(self, model_path=DEFAULT_PATH, load=Classifier.from_file):
+        self.model_path = model_path
+        self.load = load
+        self.classifier = None
+        self.request_id = 0
+        self.queue = queue.Queue()
+        self.lock = threading.Lock()  # one model load / prediction at a time
+
+    @property
+    def loaded(self):
+        return self.classifier is not None
+
+    def submit(self, file_path):
+        """Start classifying a clip; returns the worker thread."""
+        self.request_id += 1
+        t = threading.Thread(target=self.work, args=(self.request_id, file_path), daemon=True)
+        t.start()
+        return t
+
+    def work(self, request_id, file_path):
+        try:
+            with self.lock:
+                if self.classifier is None:
+                    if not os.path.exists(self.model_path):
+                        raise FileNotFoundError(
+                            "No trained model yet. Run python -m bench.classifier first.")
+                    self.classifier = self.load(self.model_path)
+                pred = self.classifier.predict(file_path)
+            logger.info("%s -> %s (p_made %.3f)", os.path.basename(file_path), pred.label, pred.p_made)
+            self.queue.put((request_id, pred, None))
+        except Exception as e:  # report any failure in the window instead of a dead thread
+            logger.exception("could not classify %s", os.path.basename(file_path))
+            self.queue.put((request_id, None, e))
+
+    def results(self):
+        """Finished (prediction, error) pairs for the newest request; stale ones are dropped."""
+        out = []
+        while True:
+            try:
+                request_id, pred, err = self.queue.get_nowait()
+            except queue.Empty:
+                return out
+            if request_id == self.request_id:
+                out.append((pred, err))
+
+
 def flat_button(parent, text, command, width=0):
     b = tk.Button(parent, text=text, command=command, font=FONT_BUTTON, width=width,
                   bg=LANE, fg=LINE, activebackground=LANE_LIT, activeforeground=LINE,
@@ -188,11 +282,8 @@ class VideoUploadFrame(tk.Frame):
         self.pos = 0     # index of the frame on screen
         self.video_label.bind("<Configure>", lambda e: self.render(self.last_frame))
 
-        # Classification runs in a worker thread; results come back through a queue
-        self.classifier = None
-        self.request_id = 0
-        self.results = queue.Queue()
-        self.lock = threading.Lock()  # one model load / prediction at a time
+        # Classification runs in a worker thread; poll_results picks up what it finishes
+        self.classification = Classification()
         self.after(100, self.poll_results)
 
     # --- loading clips -------------------------------------------------
@@ -232,8 +323,7 @@ class VideoUploadFrame(tk.Frame):
         if self.cap is not None:
             self.cap.release()
         self.cap = cv2.VideoCapture(file_path)
-        fps = self.cap.get(cv2.CAP_PROP_FPS)
-        self.fps = fps if 1 <= fps <= 240 else 30.0
+        self.fps = clip_fps(self.cap.get(cv2.CAP_PROP_FPS))
         self.frames = max(0, int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT)))
         if self.frames > 1:
             self.seek_row.pack(side=tk.BOTTOM, fill=tk.X, pady=(px(10), 0), before=self.video_label)
@@ -259,35 +349,17 @@ class VideoUploadFrame(tk.Frame):
             self.sure_label.pack(side=tk.RIGHT, fill=tk.Y)
 
     def classify(self, file_path):
-        self.request_id += 1
-        working = "Loading the model…" if self.classifier is None else "Classifying…"
+        working = "Classifying…" if self.classification.loaded else "Loading the model…"
         self.set_call(working, font=FONT_STATUS, busy=True)
-        threading.Thread(target=self.classify_worker, args=(self.request_id, file_path), daemon=True).start()
-
-    def classify_worker(self, request_id, file_path):
-        try:
-            with self.lock:
-                if self.classifier is None:
-                    if not os.path.exists(DEFAULT_PATH):
-                        raise FileNotFoundError(
-                            "No trained model yet. Run python -m bench.classifier first.")
-                    self.classifier = Classifier.from_file()
-                pred = self.classifier.predict(file_path)
-            logger.info("%s -> %s (p_made %.3f)", os.path.basename(file_path), pred.label, pred.p_made)
-            self.results.put((request_id, pred, None))
-        except Exception as e:  # report any failure in the window instead of a dead thread
-            logger.exception("could not classify %s", os.path.basename(file_path))
-            self.results.put((request_id, None, e))
+        self.classification.submit(file_path)
 
     def poll_results(self):
-        while not self.results.empty():
-            request_id, pred, err = self.results.get()
-            if request_id != self.request_id:
-                continue  # a newer clip was loaded since; drop the stale result
-            if err is not None:
-                self.set_call(f"Couldn't classify this clip: {err}", font=FONT_BODY)
+        for pred, err in self.classification.results():
+            text, sure, color = call_for(pred, err)
+            if color is None:
+                self.set_call(text, font=FONT_BODY)
             else:
-                self.set_call(pred.label, f"{pred.confidence:.0%} sure", bg=CALL_COLORS[pred.label])
+                self.set_call(text, sure, bg=color)
         self.after(100, self.poll_results)
 
     # --- playback ----------------------------------------------------------
@@ -296,12 +368,11 @@ class VideoUploadFrame(tk.Frame):
         """Draw an RGB frame letterboxed into the video area, keeping its aspect ratio."""
         if frame is None:
             return
-        w, h = self.video_label.winfo_width(), self.video_label.winfo_height()
-        if w < 2 or h < 2:
-            return
         fh, fw = frame.shape[:2]
-        s = min(w / fw, h / fh)
-        img = Image.fromarray(frame).resize((max(1, int(fw * s)), max(1, int(fh * s))), Image.BILINEAR)
+        size = fit_size(fw, fh, self.video_label.winfo_width(), self.video_label.winfo_height())
+        if size is None:
+            return
+        img = Image.fromarray(frame).resize(size, Image.BILINEAR)
         photo = ImageTk.PhotoImage(image=img)
         self.video_label.config(image=photo, text="")
         self.video_label.image = photo
@@ -324,19 +395,17 @@ class VideoUploadFrame(tk.Frame):
         if self.frames < 2 or w < 2:
             return
         r, y, thick = px(6), h // 2, px(4)
-        x0, x1 = r, w - r
-        x = x0 + (x1 - x0) * min(1.0, self.pos / (self.frames - 1))
-        c.create_line(x0, y, x1, y, fill=TRACK, width=thick, capstyle=tk.ROUND)
-        c.create_line(x0, y, x, y, fill=LINE, width=thick, capstyle=tk.ROUND)
+        x = knob_x(self.pos, self.frames, w, r)
+        c.create_line(r, y, w - r, y, fill=TRACK, width=thick, capstyle=tk.ROUND)
+        c.create_line(r, y, x, y, fill=LINE, width=thick, capstyle=tk.ROUND)
         c.create_oval(x - r, y - r, x + r, y + r, fill=LINE, outline="")
-        self.time_label.config(text=f"{clock(self.pos / self.fps)} / {clock(self.frames / self.fps)}")
+        self.time_label.config(text=time_text(self.pos, self.frames, self.fps))
 
     def seek_to(self, event):
         if self.cap is None or self.frames < 2:
             return
-        r = px(6)
-        frac = (event.x - r) / max(1, self.seek.winfo_width() - 2 * r)
-        self.cap.set(cv2.CAP_PROP_POS_FRAMES, round(min(1.0, max(0.0, frac)) * (self.frames - 1)))
+        frame = frame_at(event.x, self.seek.winfo_width(), self.frames, px(6))
+        self.cap.set(cv2.CAP_PROP_POS_FRAMES, frame)
         self.show_frame()
 
     def on_space(self, event):
