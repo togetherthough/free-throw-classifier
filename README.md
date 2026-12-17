@@ -112,6 +112,8 @@ python -m pytest
 
 The tests run offline: model wiring and finetuning are checked against tiny
 randomly initialised transformers, and probes against synthetic features.
+GitHub Actions runs them on every pull request and every push to `main`
+([`.github/workflows/tests.yml`](.github/workflows/tests.yml)).
 
 ## Layout
 
