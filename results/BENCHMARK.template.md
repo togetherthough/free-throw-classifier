@@ -6,8 +6,10 @@ All numbers are measured on the same **{{N_TEST}} test clips**. Always answering
 
 {{TABLE}}
 
-*Test acc* has a 95% bootstrap confidence interval. *5-fold CV acc* is over all
-200 clips and is less noisy than the 60-clip test score. *Cost*: seconds per clip
+*Test acc* has a 95% bootstrap confidence interval. *Brier* and *ECE* measure on
+the test clips how far P(made) can be read as a probability (lower is better; see
+Calibration). *5-fold CV acc* is over all 200 clips and is less noisy than the
+60-clip test score. *Cost*: seconds per clip
 for frozen feature extraction (CPU, i7-13700H), or median minutes per training
 epoch for finetuning. Total training time is not reported because the PC went to
 sleep during some epochs.
@@ -47,6 +49,30 @@ Which test clips the methods get wrong, from the per-clip predictions in
 
 {{HARD_CLIPS}}
 
+## Calibration
+
+Whether P(made) means what it says: of the clips a method gives 80%, about 80%
+should be made. The GUI shows `max(p, 1 - p)` as "% sure", so this is what that
+number is worth. *Brier* is the mean squared error of P(made) (0.25 for always
+saying 50%). *ECE* (expected calibration error) is the average gap between
+predicted and actual rates over 5 equal-width bins of P(made), weighted by clips.
+*Log loss* above 0.693 is worse than always saying 50%. The 5-fold numbers use
+out-of-fold predictions over all 200 clips and are less noisy than the test ones;
+only the linear probes have them. In the diagrams, a point's area grows with the
+number of clips in its bin.
+
+{{CALIBRATION}}
+
+**The shipped CLIP probe is over-confident.** Its 60 test clips happen to look
+well calibrated, but over 200 out-of-fold clips it claims more than it delivers
+at both ends: when it is above 80% sure a clip was made, about 78% were; when it
+is below 20%, about 19% were made, not 6%. Its 5-fold log loss is worse than
+always saying 50%, because a few confident calls are badly wrong. Every other
+probe is over-confident out of fold too, which is typical of logistic
+regression on a few hundred high-dimensional examples. Read the GUI's "% sure"
+as a ranking, not a probability; temperature or Platt scaling fitted on
+out-of-fold predictions would be the fix.
+
 ## Caveats
 
 - 200 clips is a very small dataset. A larger one would be needed to separate the
@@ -63,4 +89,5 @@ See the README. Raw results are in `results/probes.json`, `results/zeroshot.json
 and `results/finetune/*.json` (including per-epoch history). Per-clip predictions
 are in `results/predictions/`: `<model>_<method>.csv` for the test clips, and
 `<model>_<method>_cv5.csv` with 5-fold out-of-fold predictions over all clips
-for the linear probes.
+for the linear probes. Calibration is computed from those files; the reliability
+diagrams are in `results/figures/`.
