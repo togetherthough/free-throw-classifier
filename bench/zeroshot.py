@@ -3,6 +3,7 @@ import argparse
 import json
 import logging
 import os
+import time
 
 import numpy as np
 import torch
@@ -10,6 +11,7 @@ import torch
 from bench import data, log as bench_log
 from bench.metrics import evaluate
 from bench.models import SPECS, preprocess
+from bench.provenance import hf_revision, run_metadata
 
 logger = logging.getLogger("bench.zeroshot")  # not __name__: it is __main__ under -m
 
@@ -72,9 +74,12 @@ def main():
     y = [c.label for c in test]
     results = []
     for name in ("xclip-b32", "clip-b32"):
+        t0 = time.time()
         p = prompt_probs(clip_scores(SPECS[name], test))
         m = evaluate(y, p)
-        results.append({"model": name, "method": "zero-shot (text prompts)", "test": m})
+        meta = run_metadata("zeroshot", started=t0, args={"prompts": PROMPTS}, clips=test,
+                            models={name: hf_revision(SPECS[name].hf_id)})
+        results.append({"model": name, "method": "zero-shot (text prompts)", "test": m, "meta": meta})
         logger.info("%s: acc %.3f auc %.3f", name, m["accuracy"], m["roc_auc"])
     with open(OUT, "w") as f:
         json.dump(results, f, indent=1)

@@ -7,6 +7,7 @@ import os
 
 from bench import data, log as bench_log
 from bench.models import SPECS
+from bench.provenance import check_consistent
 
 logger = logging.getLogger("bench.report")  # not __name__: it is __main__ under -m
 
@@ -58,6 +59,8 @@ def main():
     args = ap.parse_args()
     bench_log.setup("report", args.verbosity)
     rows = load_rows()
+    for w in check_consistent(rows):
+        logger.warning("provenance: %s", w)
     n_test = len(data.load_splits()["test"])
     table = render(rows)
     tmpl_path = os.path.join(RES, "BENCHMARK.template.md")
