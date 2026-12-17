@@ -57,15 +57,17 @@ def agreement(preds):
 
 
 def method_summary(preds, hard, pairs):
-    """Per method: errors, how many of them are hard clips, mean kappa with the others, the closest method."""
+    """Per method: errors, how many of them are hard clips, mean kappa with the others, and the closest
+    method (None when it agrees with none of them better than chance)."""
     clips, hard_set, out = common_clips(preds), {h["clip"] for h in hard}, {}
     for t in sorted(preds):
         errors = [c for c in clips if not preds[t][c]["correct"]]
         ks = {(b if a == t else a): v["kappa"] for (a, b), v in pairs.items() if t in (a, b)}
         defined = {o: k for o, k in ks.items() if not np.isnan(k)}
+        closest = max(defined, key=defined.get) if defined else None
         out[t] = {"errors": len(errors), "hard_errors": sum(c in hard_set for c in errors),
                   "mean_kappa": float(np.mean(list(defined.values()))) if defined else float("nan"),
-                  "closest": max(defined, key=defined.get) if defined else None}
+                  "closest": closest if closest is not None and defined[closest] > 0 else None}
     return out
 
 

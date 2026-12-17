@@ -57,6 +57,12 @@ def test_method_summary(preds):
     assert s["c"]["errors"] == 2 and s["c"]["hard_errors"] == 1
 
 
+def test_a_method_that_always_says_one_thing_has_no_closest_method(preds):
+    preds["const"] = _method(0.9, 0.9, 0.9, 0.9)
+    s = errors.method_summary(preds, errors.hard_clips(preds), errors.agreement(preds))
+    assert s["const"]["closest"] is None and s["const"]["mean_kappa"] == pytest.approx(0.0)
+
+
 def test_render(preds):
     text = errors.render(preds, {"a": "model-a probe"})
     assert "2 of the 4 test clips are called wrong by at least half of the 3 methods" in text
