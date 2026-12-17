@@ -11,12 +11,18 @@
    ],
    "balanced_accuracy": 0.5,
    "f1_made": 0.6363636363636364,
+   "confusion": {
+    "tn": 0,
+    "fp": 32,
+    "fn": 0,
+    "tp": 28
+   },
    "roc_auc": 0.4665178571428572
   },
   "meta": {
    "command": "zeroshot",
    "git": {
-    "commit": "ddb828da4bea8c621ff3c74b20b7e7e97dff4ff2",
+    "commit": "f057ec8d5178bd458189e390051c45dd6a07328c",
     "dirty": false
    },
    "versions": {
@@ -53,11 +59,11 @@
     "xclip-b32": "a2e27a78a2b5d802e894b8a1ef14f3a8ce490963"
    },
    "splits_sha256": "15b158245a0cf432cd967d6e14ba7867c342f06c0406c2ecdfa2c4ee3c1b9d20",
-   "finished_at": "2026-12-17T18:23:22+0100",
+   "finished_at": "2026-12-17T18:40:41+0100",
    "clips_sha256": "863eea9d8414eb25856689e690618d081fdcd8e3c53d10fa48f052b9e8ffe538",
    "n_clips": 60,
-   "started_at": "2026-12-17T18:23:01+0100",
-   "duration_sec": 21.1
+   "started_at": "2026-12-17T18:40:18+0100",
+   "duration_sec": 23.6
   }
  },
  {
@@ -72,12 +78,18 @@
    ],
    "balanced_accuracy": 0.5535714285714286,
    "f1_made": 0.1935483870967742,
+   "confusion": {
+    "tn": 32,
+    "fp": 0,
+    "fn": 25,
+    "tp": 3
+   },
    "roc_auc": 0.5256696428571429
   },
   "meta": {
    "command": "zeroshot",
    "git": {
-    "commit": "ddb828da4bea8c621ff3c74b20b7e7e97dff4ff2",
+    "commit": "f057ec8d5178bd458189e390051c45dd6a07328c",
     "dirty": false
    },
    "versions": {
@@ -114,11 +126,11 @@
     "clip-b32": "3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268"
    },
    "splits_sha256": "15b158245a0cf432cd967d6e14ba7867c342f06c0406c2ecdfa2c4ee3c1b9d20",
-   "finished_at": "2026-12-17T18:23:50+0100",
+   "finished_at": "2026-12-17T18:41:10+0100",
    "clips_sha256": "863eea9d8414eb25856689e690618d081fdcd8e3c53d10fa48f052b9e8ffe538",
    "n_clips": 60,
-   "started_at": "2026-12-17T18:23:22+0100",
-   "duration_sec": 27.4
+   "started_at": "2026-12-17T18:40:41+0100",
+   "duration_sec": 28.6
   }
  }
 ]

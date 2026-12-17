@@ -56,6 +56,52 @@ sleep during some epochs.
 - **V-JEPA 2-L is the most expensive and no better** than the small models
   (9.06 s/clip against 0.64 for VideoMAE-S).
 
+## Hard clips
+
+Which test clips the methods get wrong, from the per-clip predictions in
+`results/predictions/`.
+
+16 of the 60 test clips are called wrong by at least half of the 13 methods with per-clip predictions (9 made, 7 missed); 0 are wrong for every method and 0 are right for every method.
+
+| Clip | Truth | Wrong by | Mean P(made) |
+|---|---|---|---|
+| `Made/28_resize.mp4` | Made | 12/13 | 0.28 |
+| `Made/172_resize.mp4` | Made | 10/13 | 0.43 |
+| `Missed/140_resize.mp4` | Missed | 10/13 | 0.65 |
+| `Made/143_resize.mp4` | Made | 9/13 | 0.37 |
+| `Made/24_resize.mp4` | Made | 9/13 | 0.36 |
+| `Missed/159_resize.mp4` | Missed | 9/13 | 0.53 |
+| `Made/105_resize.mp4` | Made | 8/13 | 0.55 |
+| `Made/175_resize.mp4` | Made | 8/13 | 0.44 |
+| `Made/198_resize.mp4` | Made | 8/13 | 0.56 |
+| `Made/88_resize.mp4` | Made | 8/13 | 0.44 |
+| `Missed/10_resize.mp4` | Missed | 8/13 | 0.55 |
+| `Made/99_resize.mp4` | Made | 7/13 | 0.49 |
+| `Missed/06_resize.mp4` | Missed | 7/13 | 0.58 |
+| `Missed/135_resize.mp4` | Missed | 7/13 | 0.57 |
+| `Missed/50_resize.mp4` | Missed | 7/13 | 0.49 |
+| `Missed/98_resize.mp4` | Missed | 7/13 | 0.45 |
+
+How each method's errors relate to the others. *On hard clips*: how many of its errors are on the clips above. *Mean κ*: average Cohen's kappa between its calls and each other method's (1 = always the same call, 0 = agreement no better than chance).
+
+| Method | Errors | On hard clips | Mean κ | Most similar |
+|---|---|---|---|---|
+| clip-b32 linear probe (mean) | 13 | 10 | 0.31 | clip-b32 linear probe (seg4) |
+| siglip-b16 linear probe (seg4) | 16 | 11 | 0.35 | siglip-b16 linear probe (mean) |
+| dinov2-s linear probe (mean) | 17 | 10 | 0.31 | dinov2-s linear probe (seg4) |
+| siglip-b16 linear probe (mean) | 17 | 13 | 0.37 | siglip-b16 linear probe (seg4) |
+| clip-b32 linear probe (seg4) | 18 | 12 | 0.29 | clip-b32 linear probe (mean) |
+| timesformer-b-k400 linear probe (clip) | 20 | 10 | 0.26 | dinov2-s linear probe (seg4) |
+| videomae-b-k400 linear probe (clip) | 21 | 8 | 0.17 | dinov2-s linear probe (mean) |
+| videomae-s-k400 linear probe (clip) | 21 | 11 | 0.25 | siglip-b16 linear probe (mean) |
+| vjepa2-l linear probe (clip) | 21 | 11 | 0.25 | dinov2-s linear probe (mean) |
+| xclip-b32 linear probe (clip) | 21 | 11 | 0.27 | siglip-b16 linear probe (seg4) |
+| dinov2-s linear probe (seg4) | 23 | 11 | 0.23 | dinov2-s linear probe (mean) |
+| clip-b32 zero-shot (text prompts) | 25 | 9 | 0.06 | xclip-b32 linear probe (clip) |
+| xclip-b32 zero-shot (text prompts) | 32 | 7 | 0.00 | – |
+
+Not included yet, because they were run before per-clip predictions were saved: videomae-b-k400 finetune (last 2 blocks + head), videomae-s-k400 finetune (all blocks).
+
 ## Caveats
 
 - 200 clips is a very small dataset. A larger one would be needed to separate the
@@ -69,4 +115,7 @@ sleep during some epochs.
 ## Reproduce
 
 See the README. Raw results are in `results/probes.json`, `results/zeroshot.json`
-and `results/finetune/*.json` (including per-epoch history).
+and `results/finetune/*.json` (including per-epoch history). Per-clip predictions
+are in `results/predictions/`: `<model>_<method>.csv` for the test clips, and
+`<model>_<method>_cv5.csv` with 5-fold out-of-fold predictions over all clips
+for the linear probes.
