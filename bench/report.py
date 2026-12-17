@@ -83,6 +83,10 @@ def render_calibration(rows, cal, fig_dir=calibration.FIG_DIR):
     if "shipped" in rel:
         parts.append(f"![Reliability diagram of the shipped method]({rel['shipped']})")
     parts.append(calibration.render(cal, order, names))
+    if "before_after" in rel:
+        parts.append("The shipped probe before and after Platt scaling, out of fold:\n\n"
+                     f"![Reliability diagram of the shipped probe before and after calibration]"
+                     f"({rel['before_after']})")
     if "top" in rel:
         parts.append("The top methods with out-of-fold predictions, side by side:\n\n"
                      f"![Reliability diagram of the top methods]({rel['top']})")

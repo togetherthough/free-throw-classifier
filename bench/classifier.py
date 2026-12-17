@@ -1,4 +1,4 @@
-"""Made/missed classifier for single clips: frozen CLIP-B/32 features + linear probe.
+"""Made/missed classifier for single clips: frozen CLIP-B/32 features + Platt-calibrated linear probe.
 
 This is the best method in results/BENCHMARK.md. Train and save it with
     python -m bench.classifier
@@ -15,13 +15,17 @@ import sklearn
 
 from bench import data, log as bench_log
 from bench.models import SPECS, embed, load_backbone
-from bench.probe import make_probe, pool
+from bench.probe import make_calibrated_probe, pool
 from bench.provenance import run_metadata
 
 logger = logging.getLogger("bench.classifier")  # not __name__: it is __main__ under -m
 
 MODEL_NAME = "clip-b32"
 POOLING = "mean"
+METHOD = f"linear probe ({POOLING}, calibrated)"  # its row and per-clip predictions in results/
+# 2: the probe is Platt-calibrated (CalibratedClassifierCV). Bundles without "format" are version 1:
+# an uncalibrated LogisticRegressionCV pipeline, still loadable, but its probabilities are over-confident.
+BUNDLE_FORMAT = 2
 DEFAULT_PATH = os.path.join(data.ROOT, "models", f"{MODEL_NAME}-probe.joblib")
 
 
@@ -45,7 +49,8 @@ def train(features, clips, name=MODEL_NAME, how=POOLING, seed=0, revision=None):
     """
     x = np.stack([pool(features[c.path], how) for c in clips])
     y = np.array([c.label for c in clips])
-    return {"model": name, "pooling": how, "probe": make_probe(seed).fit(x, y),
+    return {"format": BUNDLE_FORMAT, "calibration": "sigmoid", "model": name, "pooling": how,
+            "probe": make_calibrated_probe(seed).fit(x, y),
             "n_train": len(clips), "sklearn": sklearn.__version__,
             "meta": run_metadata("classifier.train", args={"pooling": how}, seed=seed, clips=clips,
                                  models={name: revision})}
@@ -60,15 +65,26 @@ class Classifier:
     @classmethod
     def from_file(cls, path=DEFAULT_PATH):
         bundle = joblib.load(path)
+        if bundle.get("format", 1) > BUNDLE_FORMAT:
+            raise ValueError(f"{path} is bundle format {bundle['format']}, newer than this code reads "
+                             f"({BUNDLE_FORMAT}). Update the code or retrain with python -m bench.classifier.")
         if bundle.get("sklearn") != sklearn.__version__:
             logger.warning("%s was saved with scikit-learn %s but %s is installed; predictions may differ. "
                            "Retrain with python -m bench.classifier.", path, bundle.get("sklearn"),
                            sklearn.__version__)
-        return cls(bundle)
+        clf = cls(bundle)
+        if not clf.calibrated:
+            logger.warning("%s is an uncalibrated probe (bundle format 1): its confidence overstates how often "
+                           "it is right. Retrain with python -m bench.classifier.", path)
+        return clf
 
     def save(self, path=DEFAULT_PATH):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         joblib.dump(self.bundle, path)
+
+    @property
+    def calibrated(self):
+        return self.bundle.get("format", 1) >= 2
 
     def predict_features(self, feat):
         x = pool(feat, self.bundle["pooling"])[None]
@@ -101,7 +117,7 @@ def main():
         revision = json.load(f).get("meta", {}).get("models", {}).get(MODEL_NAME)
     clf = Classifier(train(load_features(MODEL_NAME), clips, revision=revision))
     clf.save()
-    logger.info("Trained %s (%s) probe on %d clips -> %s", MODEL_NAME, POOLING, len(clips), DEFAULT_PATH)
+    logger.info("Trained %s %s on %d clips -> %s", MODEL_NAME, METHOD, len(clips), DEFAULT_PATH)
 
 
 if __name__ == "__main__":
