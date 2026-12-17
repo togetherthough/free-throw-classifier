@@ -305,128 +305,6 @@
   }
  },
  {
-  "model": "clip-b32",
-  "method": "linear probe (mean)",
-  "test": {
-   "n": 60,
-   "accuracy": 0.7833333333333333,
-   "acc_ci95": [
-    0.6666666666666666,
-    0.8833333333333333
-   ],
-   "balanced_accuracy": 0.7834821428571428,
-   "f1_made": 0.7719298245614035,
-   "confusion": {
-    "tn": 25,
-    "fp": 7,
-    "fn": 6,
-    "tp": 22
-   },
-   "roc_auc": 0.8638392857142858
-  },
-  "cv5": {
-   "accuracy": 0.735,
-   "roc_auc": 0.775692492974709
-  },
-  "sec_per_clip": 2.291,
-  "meta": {
-   "command": "run_probes",
-   "git": {
-    "commit": "f057ec8d5178bd458189e390051c45dd6a07328c",
-    "dirty": false
-   },
-   "versions": {
-    "python": "3.12.10",
-    "torch": "2.15.0+cpu",
-    "transformers": "5.25.1",
-    "sklearn": "1.9.1",
-    "numpy": "2.5.4",
-    "opencv": "5.1.0.95",
-    "huggingface_hub": "2.5.0"
-   },
-   "host": {
-    "platform": "Windows-11-10.0.26300-SP0",
-    "machine": "AMD64",
-    "cpu_count": 20,
-    "torch_threads": 14
-   },
-   "seed": 0,
-   "args": {
-    "pooling": "mean"
-   },
-   "models": {
-    "clip-b32": null
-   },
-   "splits_sha256": "15b158245a0cf432cd967d6e14ba7867c342f06c0406c2ecdfa2c4ee3c1b9d20",
-   "finished_at": "2026-12-17T18:40:05+0100",
-   "clips_sha256": "4be74f437ee65061e90d7ab6152ab8b03f269669cec6f6b01dc266ed4de03277",
-   "n_clips": 200,
-   "started_at": "2026-12-17T18:40:03+0100",
-   "duration_sec": 1.7
-  }
- },
- {
-  "model": "clip-b32",
-  "method": "linear probe (seg4)",
-  "test": {
-   "n": 60,
-   "accuracy": 0.7,
-   "acc_ci95": [
-    0.5833333333333334,
-    0.8166666666666667
-   ],
-   "balanced_accuracy": 0.6941964285714286,
-   "f1_made": 0.6538461538461539,
-   "confusion": {
-    "tn": 25,
-    "fp": 7,
-    "fn": 11,
-    "tp": 17
-   },
-   "roc_auc": 0.7712053571428571
-  },
-  "cv5": {
-   "accuracy": 0.735,
-   "roc_auc": 0.7832195905258932
-  },
-  "sec_per_clip": 2.291,
-  "meta": {
-   "command": "run_probes",
-   "git": {
-    "commit": "f057ec8d5178bd458189e390051c45dd6a07328c",
-    "dirty": false
-   },
-   "versions": {
-    "python": "3.12.10",
-    "torch": "2.15.0+cpu",
-    "transformers": "5.25.1",
-    "sklearn": "1.9.1",
-    "numpy": "2.5.4",
-    "opencv": "5.1.0.95",
-    "huggingface_hub": "2.5.0"
-   },
-   "host": {
-    "platform": "Windows-11-10.0.26300-SP0",
-    "machine": "AMD64",
-    "cpu_count": 20,
-    "torch_threads": 14
-   },
-   "seed": 0,
-   "args": {
-    "pooling": "seg4"
-   },
-   "models": {
-    "clip-b32": null
-   },
-   "splits_sha256": "15b158245a0cf432cd967d6e14ba7867c342f06c0406c2ecdfa2c4ee3c1b9d20",
-   "finished_at": "2026-12-17T18:40:07+0100",
-   "clips_sha256": "4be74f437ee65061e90d7ab6152ab8b03f269669cec6f6b01dc266ed4de03277",
-   "n_clips": 200,
-   "started_at": "2026-12-17T18:40:05+0100",
-   "duration_sec": 2.5
-  }
- },
- {
   "model": "siglip-b16",
   "method": "linear probe (mean)",
   "test": {
@@ -668,6 +546,301 @@
    "n_clips": 200,
    "started_at": "2026-12-17T18:40:13+0100",
    "duration_sec": 2.2
+  }
+ },
+ {
+  "model": "clip-b32",
+  "method": "linear probe (mean)",
+  "test": {
+   "n": 60,
+   "accuracy": 0.7833333333333333,
+   "acc_ci95": [
+    0.6666666666666666,
+    0.8833333333333333
+   ],
+   "balanced_accuracy": 0.7834821428571428,
+   "f1_made": 0.7719298245614035,
+   "confusion": {
+    "tn": 25,
+    "fp": 7,
+    "fn": 6,
+    "tp": 22
+   },
+   "roc_auc": 0.8638392857142858,
+   "brier": 0.14863345194447533,
+   "log_loss": 0.4736375996480235,
+   "ece": 0.04045665517841672,
+   "mean_confidence": 0.8189308856459007,
+   "reliability": [
+    {
+     "lo": 0.0,
+     "hi": 0.2,
+     "n": 17,
+     "mean_p": 0.061793821717983484,
+     "frac_made": 0.058823529411764705
+    },
+    {
+     "lo": 0.2,
+     "hi": 0.4,
+     "n": 10,
+     "mean_p": 0.28820202622645413,
+     "frac_made": 0.3
+    },
+    {
+     "lo": 0.4,
+     "hi": 0.6000000000000001,
+     "n": 7,
+     "mean_p": 0.4927019945438548,
+     "frac_made": 0.42857142857142855
+    },
+    {
+     "lo": 0.6000000000000001,
+     "hi": 0.8,
+     "n": 8,
+     "mean_p": 0.7204481150880919,
+     "frac_made": 0.75
+    },
+    {
+     "lo": 0.8,
+     "hi": 1.0,
+     "n": 18,
+     "mean_p": 0.9207553090367543,
+     "frac_made": 0.8333333333333334
+    }
+   ]
+  },
+  "cv5": {
+   "accuracy": 0.735,
+   "roc_auc": 0.775692492974709
+  },
+  "sec_per_clip": 2.291,
+  "meta": {
+   "command": "run_probes",
+   "git": {
+    "commit": "10ee330254d154cb393faa06071df93277ea70ac",
+    "dirty": false
+   },
+   "versions": {
+    "python": "3.12.10",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.25.1",
+    "sklearn": "1.9.1",
+    "numpy": "2.5.4",
+    "opencv": "5.1.0.95",
+    "huggingface_hub": "2.5.0"
+   },
+   "host": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "cpu_count": 20,
+    "torch_threads": 14
+   },
+   "seed": 0,
+   "args": {
+    "pooling": "mean",
+    "method": "linear probe (mean)"
+   },
+   "models": {
+    "clip-b32": null
+   },
+   "splits_sha256": "15b158245a0cf432cd967d6e14ba7867c342f06c0406c2ecdfa2c4ee3c1b9d20",
+   "finished_at": "2026-12-17T19:05:17+0100",
+   "clips_sha256": "4be74f437ee65061e90d7ab6152ab8b03f269669cec6f6b01dc266ed4de03277",
+   "n_clips": 200,
+   "started_at": "2026-12-17T19:05:13+0100",
+   "duration_sec": 4.0
+  }
+ },
+ {
+  "model": "clip-b32",
+  "method": "linear probe (mean, calibrated)",
+  "test": {
+   "n": 60,
+   "accuracy": 0.7666666666666667,
+   "acc_ci95": [
+    0.65,
+    0.8666666666666667
+   ],
+   "balanced_accuracy": 0.7678571428571428,
+   "f1_made": 0.7586206896551724,
+   "confusion": {
+    "tn": 24,
+    "fp": 8,
+    "fn": 6,
+    "tp": 22
+   },
+   "roc_auc": 0.84375,
+   "brier": 0.1777110932333523,
+   "log_loss": 0.5395393553060936,
+   "ece": 0.1257990509178606,
+   "mean_confidence": 0.6449525745346206,
+   "reliability": [
+    {
+     "lo": 0.0,
+     "hi": 0.2,
+     "n": 1,
+     "mean_p": 0.18262549484487006,
+     "frac_made": 0.0
+    },
+    {
+     "lo": 0.2,
+     "hi": 0.4,
+     "n": 16,
+     "mean_p": 0.30723015376181073,
+     "frac_made": 0.0625
+    },
+    {
+     "lo": 0.4,
+     "hi": 0.6000000000000001,
+     "n": 22,
+     "mean_p": 0.5014614039440547,
+     "frac_made": 0.45454545454545453
+    },
+    {
+     "lo": 0.6000000000000001,
+     "hi": 0.8,
+     "n": 19,
+     "mean_p": 0.680007381807104,
+     "frac_made": 0.7894736842105263
+    },
+    {
+     "lo": 0.8,
+     "hi": 1.0,
+     "n": 2,
+     "mean_p": 0.8311877661982179,
+     "frac_made": 1.0
+    }
+   ]
+  },
+  "cv5": {
+   "accuracy": 0.735,
+   "roc_auc": 0.7946607788036932
+  },
+  "sec_per_clip": 2.291,
+  "meta": {
+   "command": "run_probes",
+   "git": {
+    "commit": "10ee330254d154cb393faa06071df93277ea70ac",
+    "dirty": false
+   },
+   "versions": {
+    "python": "3.12.10",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.25.1",
+    "sklearn": "1.9.1",
+    "numpy": "2.5.4",
+    "opencv": "5.1.0.95",
+    "huggingface_hub": "2.5.0"
+   },
+   "host": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "cpu_count": 20,
+    "torch_threads": 14
+   },
+   "seed": 0,
+   "args": {
+    "pooling": "mean",
+    "method": "linear probe (mean, calibrated)"
+   },
+   "models": {
+    "clip-b32": null
+   },
+   "splits_sha256": "15b158245a0cf432cd967d6e14ba7867c342f06c0406c2ecdfa2c4ee3c1b9d20",
+   "finished_at": "2026-12-17T19:05:36+0100",
+   "clips_sha256": "4be74f437ee65061e90d7ab6152ab8b03f269669cec6f6b01dc266ed4de03277",
+   "n_clips": 200,
+   "started_at": "2026-12-17T19:05:17+0100",
+   "duration_sec": 18.8
+  }
+ },
+ {
+  "model": "clip-b32",
+  "method": "linear probe (seg4)",
+  "test": {
+   "n": 60,
+   "accuracy": 0.7,
+   "acc_ci95": [
+    0.5833333333333334,
+    0.8166666666666667
+   ],
+   "balanced_accuracy": 0.6941964285714286,
+   "f1_made": 0.6538461538461539,
+   "confusion": {
+    "tn": 25,
+    "fp": 7,
+    "fn": 11,
+    "tp": 17
+   },
+   "roc_auc": 0.7712053571428571,
+   "brier": 0.21872248790101523,
+   "log_loss": 0.6294602778147568,
+   "ece": 0.0821449167356894,
+   "mean_confidence": 0.5687855217901251,
+   "reliability": [
+    {
+     "lo": 0.2,
+     "hi": 0.4,
+     "n": 13,
+     "mean_p": 0.37443448582342537,
+     "frac_made": 0.15384615384615385
+    },
+    {
+     "lo": 0.4,
+     "hi": 0.6000000000000001,
+     "n": 43,
+     "mean_p": 0.49911738307463316,
+     "frac_made": 0.5116279069767442
+    },
+    {
+     "lo": 0.6000000000000001,
+     "hi": 0.8,
+     "n": 4,
+     "mean_p": 0.6192264598384852,
+     "frac_made": 1.0
+    }
+   ]
+  },
+  "cv5": {
+   "accuracy": 0.735,
+   "roc_auc": 0.7832195905258932
+  },
+  "sec_per_clip": 2.291,
+  "meta": {
+   "command": "run_probes",
+   "git": {
+    "commit": "10ee330254d154cb393faa06071df93277ea70ac",
+    "dirty": false
+   },
+   "versions": {
+    "python": "3.12.10",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.25.1",
+    "sklearn": "1.9.1",
+    "numpy": "2.5.4",
+    "opencv": "5.1.0.95",
+    "huggingface_hub": "2.5.0"
+   },
+   "host": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "cpu_count": 20,
+    "torch_threads": 14
+   },
+   "seed": 0,
+   "args": {
+    "pooling": "seg4",
+    "method": "linear probe (seg4)"
+   },
+   "models": {
+    "clip-b32": null
+   },
+   "splits_sha256": "15b158245a0cf432cd967d6e14ba7867c342f06c0406c2ecdfa2c4ee3c1b9d20",
+   "finished_at": "2026-12-17T19:05:44+0100",
+   "clips_sha256": "4be74f437ee65061e90d7ab6152ab8b03f269669cec6f6b01dc266ed4de03277",
+   "n_clips": 200,
+   "started_at": "2026-12-17T19:05:36+0100",
+   "duration_sec": 7.9
   }
  }
 ]
