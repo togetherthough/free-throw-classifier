@@ -13,7 +13,10 @@ from bench import data, predictions
 from bench.metrics import calibration
 
 FIG_DIR = os.path.join(data.ROOT, "results", "figures")
-SHIPPED = predictions.method_tag("clip-b32", "linear probe (mean)")  # bench.classifier's model and pooling
+# bench.classifier's MODEL_NAME and METHOD (not imported: bench.classifier loads torch), and the uncalibrated
+# probe it shipped before (bundle format 1)
+SHIPPED = predictions.method_tag("clip-b32", "linear probe (mean, calibrated)")
+UNCALIBRATED = predictions.method_tag("clip-b32", "linear probe (mean)")
 TOP_N = 3
 
 # validated categorical slots 1-3 (blue, orange, aqua) and text inks, light mode
@@ -105,6 +108,14 @@ def plot_top(cal, tags, names, path, kind="cv5"):
     return _plot(f"Top methods, {'5-fold out-of-fold' if kind == 'cv5' else 'test'} (n={n})", curves, path)
 
 
+def plot_before_after(cal, names, path):
+    """Out-of-fold reliability of the shipped probe without and with Platt scaling."""
+    curves = [(cal[t]["cv5"], color, f"{names.get(t, t)}: ECE {cal[t]['cv5']['ece']:.3f}, "
+                                     f"log loss {cal[t]['cv5']['log_loss']:.3f}")
+              for t, color in ((UNCALIBRATED, SERIES[1]), (SHIPPED, SERIES[0]))]
+    return _plot(f"Shipped probe, 5-fold out-of-fold (n={cal[SHIPPED]['cv5']['n']})", curves, path)
+
+
 def write_figures(cal, order, names, fig_dir=FIG_DIR):
     """The shipped method's diagram and the top methods' out-of-fold diagram. Returns {name: path}."""
     out = {}
@@ -112,6 +123,9 @@ def write_figures(cal, order, names, fig_dir=FIG_DIR):
         out["shipped"] = plot_method(cal[SHIPPED]["test"], cal[SHIPPED]["cv5"],
                                      f"{names.get(SHIPPED, SHIPPED)}, shipped in the GUI",
                                      os.path.join(fig_dir, f"reliability_{SHIPPED}.png"))
+    if SHIPPED in cal and UNCALIBRATED in cal and cal[SHIPPED]["cv5"] and cal[UNCALIBRATED]["cv5"]:
+        out["before_after"] = plot_before_after(cal, names,
+                                                os.path.join(fig_dir, "reliability_shipped_before_after.png"))
     top = top_tags(cal, order)
     if top:
         out["top"] = plot_top(cal, top, names, os.path.join(fig_dir, "reliability_top_cv5.png"))
@@ -133,7 +147,12 @@ def render(cal, order, names):
             f"calibration is measured on its 5-fold out-of-fold predictions. There its mean shown confidence "
             f"is {s['mean_confidence']:.1%} against an accuracy of {s['accuracy']:.1%} "
             f"({'over' if gap > 0 else 'under'}-confident by {abs(gap) * 100:.1f} points), "
-            f"with ECE {s['ece']:.3f} and Brier {s['brier']:.3f}.")
+            f"with ECE {s['ece']:.3f}, Brier {s['brier']:.3f} and log loss {s['log_loss']:.3f}.")
+        u = cal.get(UNCALIBRATED, {}).get("cv5")
+        if u:
+            lines[-1] += (f" Before Platt scaling, {names.get(UNCALIBRATED, UNCALIBRATED)} showed "
+                          f"{u['mean_confidence']:.1%} confidence for {u['accuracy']:.1%} accuracy, with ECE "
+                          f"{u['ece']:.3f}, Brier {u['brier']:.3f} and log loss {u['log_loss']:.3f}.")
         lines.append("")
     lines += [
         "| Method | Brier (test) | ECE (test) | Brier (5-fold) | ECE (5-fold) | Log loss (5-fold) "

@@ -2,8 +2,8 @@ import numpy as np
 import pytest
 
 from bench import data
-from bench.metrics import evaluate
-from bench.probe import pool, run_probe
+from bench.metrics import calibration, evaluate
+from bench.probe import make_calibrated_probe, make_probe, pool, run_probe
 
 
 def test_evaluate_perfect_and_inverted():
@@ -75,3 +75,42 @@ def test_seg4_pooling_keeps_temporal_signal():
     feats, splits = _splits_and_features(signal=3.0, temporal=True)
     seg = run_probe(feats, splits, how="seg4")["cv5"]["accuracy"]
     assert seg > 0.9
+
+
+def _over_confident_case(seed=0):
+    """Weak signal in many dimensions: the C-by-accuracy probe tends to fit noise and be over-confident."""
+    rng = np.random.default_rng(seed)
+    clips = ([data.Clip(f"Made/{i}.mp4", 1) for i in range(60)]
+             + [data.Clip(f"Missed/{i}.mp4", 0) for i in range(60)])
+    sp = data.make_splits(clips)
+    by_path = {c.path: c for c in clips}
+    splits = {k: [by_path[p] for p in v] for k, v in sp.items()}
+    feats = {}
+    for c in clips:
+        f = rng.normal(size=48)
+        f[:4] += 0.6 * (2 * c.label - 1)
+        feats[c.path] = f
+    return feats, splits
+
+
+def test_calibrated_probe_lowers_out_of_fold_log_loss():
+    feats, splits = _over_confident_case()
+    plain = run_probe(feats, splits)
+    cal = run_probe(feats, splits, make=make_calibrated_probe)
+    y = [c.label for c in splits["train"] + splits["val"] + splits["test"]]
+    ll_plain = calibration(y, plain["p_made"]["cv5"])["log_loss"]
+    ll_cal = calibration(y, cal["p_made"]["cv5"])["log_loss"]
+    assert ll_cal < ll_plain
+    assert ll_cal < np.log(2)                       # better than always saying 50%
+    assert cal["cv5"]["accuracy"] > 0.6             # still learns the signal
+
+
+def test_calibrated_probe_is_platt_with_inner_cv():
+    est = make_calibrated_probe(seed=3)
+    assert est.method == "sigmoid"
+    assert est.cv.n_splits == 5 and est.cv.random_state == 3
+    assert est.estimator.steps[-1][1].scoring == "accuracy"
+
+
+def test_make_probe_scoring():
+    assert make_probe(scoring="neg_log_loss").steps[-1][1].scoring == "neg_log_loss"
