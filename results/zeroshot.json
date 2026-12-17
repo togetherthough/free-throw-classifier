@@ -12,6 +12,52 @@
    "balanced_accuracy": 0.5,
    "f1_made": 0.6363636363636364,
    "roc_auc": 0.4665178571428572
+  },
+  "meta": {
+   "command": "zeroshot",
+   "git": {
+    "commit": "ddb828da4bea8c621ff3c74b20b7e7e97dff4ff2",
+    "dirty": false
+   },
+   "versions": {
+    "python": "3.12.10",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.25.1",
+    "sklearn": "1.9.1",
+    "numpy": "2.5.4",
+    "opencv": "5.1.0.95",
+    "huggingface_hub": "2.5.0"
+   },
+   "host": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "cpu_count": 20,
+    "torch_threads": 14
+   },
+   "seed": null,
+   "args": {
+    "prompts": {
+     "0": [
+      "a missed basketball free throw",
+      "the basketball bounces off the rim and misses",
+      "a free throw that does not go in the hoop"
+     ],
+     "1": [
+      "a made basketball free throw",
+      "the basketball goes through the hoop",
+      "a free throw that goes in the basket"
+     ]
+    }
+   },
+   "models": {
+    "xclip-b32": "a2e27a78a2b5d802e894b8a1ef14f3a8ce490963"
+   },
+   "splits_sha256": "15b158245a0cf432cd967d6e14ba7867c342f06c0406c2ecdfa2c4ee3c1b9d20",
+   "finished_at": "2026-12-17T18:23:22+0100",
+   "clips_sha256": "863eea9d8414eb25856689e690618d081fdcd8e3c53d10fa48f052b9e8ffe538",
+   "n_clips": 60,
+   "started_at": "2026-12-17T18:23:01+0100",
+   "duration_sec": 21.1
   }
  },
  {
@@ -27,6 +73,52 @@
    "balanced_accuracy": 0.5535714285714286,
    "f1_made": 0.1935483870967742,
    "roc_auc": 0.5256696428571429
+  },
+  "meta": {
+   "command": "zeroshot",
+   "git": {
+    "commit": "ddb828da4bea8c621ff3c74b20b7e7e97dff4ff2",
+    "dirty": false
+   },
+   "versions": {
+    "python": "3.12.10",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.25.1",
+    "sklearn": "1.9.1",
+    "numpy": "2.5.4",
+    "opencv": "5.1.0.95",
+    "huggingface_hub": "2.5.0"
+   },
+   "host": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "cpu_count": 20,
+    "torch_threads": 14
+   },
+   "seed": null,
+   "args": {
+    "prompts": {
+     "0": [
+      "a missed basketball free throw",
+      "the basketball bounces off the rim and misses",
+      "a free throw that does not go in the hoop"
+     ],
+     "1": [
+      "a made basketball free throw",
+      "the basketball goes through the hoop",
+      "a free throw that goes in the basket"
+     ]
+    }
+   },
+   "models": {
+    "clip-b32": "3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268"
+   },
+   "splits_sha256": "15b158245a0cf432cd967d6e14ba7867c342f06c0406c2ecdfa2c4ee3c1b9d20",
+   "finished_at": "2026-12-17T18:23:50+0100",
+   "clips_sha256": "863eea9d8414eb25856689e690618d081fdcd8e3c53d10fa48f052b9e8ffe538",
+   "n_clips": 60,
+   "started_at": "2026-12-17T18:23:22+0100",
+   "duration_sec": 27.4
   }
  }
 ]
