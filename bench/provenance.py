@@ -22,14 +22,22 @@ PACKAGES = {"torch": "torch", "transformers": "transformers", "scikit-learn": "s
             "opencv-python-headless": "opencv", "opencv-python": "opencv", "huggingface-hub": "huggingface_hub"}
 
 
+# Where the bench writes its outputs. Changes there are not code changes, so they do not make a
+# checkout dirty: otherwise every step after the first in a pipeline run would be flagged.
+OUTPUT_DIRS = ("results", "models")
+
+
 def git_info(root=data.ROOT):
-    """{"commit": sha, "dirty": bool}; both None when root is not a git checkout or git is missing."""
+    """{"commit": sha, "dirty": bool}; both None when root is not a git checkout or git is missing.
+
+    dirty means tracked files outside OUTPUT_DIRS have uncommitted changes."""
     def git(*args):
         return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=True,
                               timeout=10).stdout.strip()
     try:
         commit = git("rev-parse", "HEAD")
-        dirty = bool(git("status", "--porcelain", "--untracked-files=no"))
+        dirty = bool(git("status", "--porcelain", "--untracked-files=no", "--", ".",
+                         *(f":(exclude){d}" for d in OUTPUT_DIRS)))
     except (OSError, subprocess.SubprocessError):
         return {"commit": None, "dirty": None}
     return {"commit": commit, "dirty": dirty}
