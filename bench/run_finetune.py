@@ -7,8 +7,9 @@ import time
 
 import torch
 
-from bench import data, log as bench_log
-from bench.finetune import evaluate_model, freeze_except_last, load_classifier, to_tensor, train
+from bench import data, log as bench_log, predictions
+from bench.finetune import freeze_except_last, load_classifier, predict, to_tensor, train
+from bench.metrics import evaluate
 from bench.models import SPECS
 from bench.provenance import hf_revision, run_metadata
 
@@ -46,12 +47,15 @@ def main():
     tr, va, te = (load_xy(splits[k], spec) for k in ("train", "val", "test"))
     t0 = time.time()
     model, hist = train(model, tr, va, epochs=args.epochs, lr=args.lr, batch_size=args.batch_size)
-    metrics = evaluate_model(model, te)
+    p_test = predict(model, te[0])
+    metrics = evaluate(te[1], p_test)
     logger.info("%s: test acc %.3f auc %.3f", tag, metrics["accuracy"], metrics["roc_auc"])
 
+    method = "finetune (all blocks)" if args.blocks < 0 else f"finetune (last {args.blocks} blocks + head)"
+    predictions.write(predictions.method_tag(args.model, method),
+                      predictions.rows_for(splits["test"], p_test, "test"))
     os.makedirs(OUT_DIR, exist_ok=True)
-    result = {"model": args.model, "method": "finetune (all blocks)" if args.blocks < 0 else
-              f"finetune (last {args.blocks} blocks + head)", "trainable_params_m": round(n_train / 1e6, 2),
+    result = {"model": args.model, "method": method, "trainable_params_m": round(n_train / 1e6, 2),
               "args": vars(args), "train_minutes": round((time.time() - t0) / 60, 1),
               "history": hist, "test": metrics,
               "meta": run_metadata("run_finetune", started=started, args=args, seed=0,
