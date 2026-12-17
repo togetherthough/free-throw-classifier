@@ -63,15 +63,24 @@ number of clips in its bin.
 
 {{CALIBRATION}}
 
-**The shipped CLIP probe is over-confident.** Its 60 test clips happen to look
-well calibrated, but over 200 out-of-fold clips it claims more than it delivers
-at both ends: when it is above 80% sure a clip was made, about 78% were; when it
-is below 20%, about 19% were made, not 6%. Its 5-fold log loss is worse than
-always saying 50%, because a few confident calls are badly wrong. Every other
-probe is over-confident out of fold too, which is typical of logistic
-regression on a few hundred high-dimensional examples. Read the GUI's "% sure"
-as a ranking, not a probability; temperature or Platt scaling fitted on
-out-of-fold predictions would be the fix.
+**The shipped CLIP probe is now Platt-calibrated.** Without calibration it was
+over-confident out of fold: its 60 test clips happened to look well calibrated,
+but over 200 out-of-fold clips it claimed 84% confidence for 73.5% accuracy, and
+its log loss (1.09) was worse than always saying 50%, because a few confident
+calls were badly wrong. Every other probe is over-confident out of fold too,
+which is typical of logistic regression on a few hundred high-dimensional
+examples. The shipped probe now fits a sigmoid on its scores from an inner
+5-fold split (`CalibratedClassifierCV`, sigmoid). It is evaluated nested, so no
+calibrator ever saw the clips it is scored on. Out of fold, ECE falls from
+0.130 to 0.080 and log loss from 1.09 to 0.56, with the same accuracy (0.735)
+and a slightly higher AUC (0.795 against 0.776). It now leans slightly
+under-confident, and on the 60 test clips its ECE (0.126) is worse than the
+uncalibrated probe's lucky 0.040, with one more test clip wrong and AUC 0.844
+against 0.864, both within noise. Choosing `C` by log loss instead of accuracy
+also calibrated the probe (ECE about 0.04), but it cost about 2 points of
+out-of-fold accuracy on each of 5 fold seeds tried, so it was not shipped. The
+GUI's "% sure" can now be read roughly as a probability: about 70% on average,
+for about 73% accuracy on new clips.
 
 ## Caveats
 

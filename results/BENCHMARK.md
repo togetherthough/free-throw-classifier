@@ -7,6 +7,7 @@ All numbers are measured on the same **60 test clips**. Always answering
 | Model | Input | Method | Test acc (95% CI) | ROC-AUC | Brier | ECE | F1 (made) | 5-fold CV acc | Cost (CPU) |
 |---|---|---|---|---|---|---|---|---|---|
 | clip-b32 | image | linear probe (mean) | **0.783** (0.67–0.88) | 0.864 | 0.149 | 0.040 | 0.772 | 0.735 | 2.29 s/clip |
+| clip-b32 | image | linear probe (mean, calibrated) | **0.767** (0.65–0.87) | 0.844 | 0.178 | 0.126 | 0.759 | 0.735 | 2.29 s/clip |
 | siglip-b16 | image | linear probe (seg4) | **0.733** (0.62–0.83) | 0.772 | 0.201 | 0.063 | 0.704 | 0.670 | 1.78 s/clip |
 | siglip-b16 | image | linear probe (mean) | **0.717** (0.60–0.83) | 0.795 | 0.196 | 0.092 | 0.691 | 0.675 | 1.78 s/clip |
 | dinov2-s | image | linear probe (mean) | **0.717** (0.60–0.82) | 0.786 | 0.211 | 0.164 | 0.691 | 0.695 | 1.78 s/clip |
@@ -63,43 +64,45 @@ sleep during some epochs.
 Which test clips the methods get wrong, from the per-clip predictions in
 `results/predictions/`.
 
-16 of the 60 test clips are called wrong by at least half of the 13 methods with per-clip predictions (9 made, 7 missed); 0 are wrong for every method and 0 are right for every method.
+17 of the 60 test clips are called wrong by at least half of the 14 methods with per-clip predictions (10 made, 7 missed); 0 are wrong for every method and 0 are right for every method.
 
 | Clip | Truth | Wrong by | Mean P(made) |
 |---|---|---|---|
-| `Made/28_resize.mp4` | Made | 12/13 | 0.28 |
-| `Made/172_resize.mp4` | Made | 10/13 | 0.43 |
-| `Missed/140_resize.mp4` | Missed | 10/13 | 0.65 |
-| `Made/143_resize.mp4` | Made | 9/13 | 0.37 |
-| `Made/24_resize.mp4` | Made | 9/13 | 0.36 |
-| `Missed/159_resize.mp4` | Missed | 9/13 | 0.53 |
-| `Made/105_resize.mp4` | Made | 8/13 | 0.55 |
-| `Made/175_resize.mp4` | Made | 8/13 | 0.44 |
-| `Made/198_resize.mp4` | Made | 8/13 | 0.56 |
-| `Made/88_resize.mp4` | Made | 8/13 | 0.44 |
-| `Missed/10_resize.mp4` | Missed | 8/13 | 0.55 |
-| `Made/99_resize.mp4` | Made | 7/13 | 0.49 |
-| `Missed/06_resize.mp4` | Missed | 7/13 | 0.58 |
-| `Missed/135_resize.mp4` | Missed | 7/13 | 0.57 |
-| `Missed/50_resize.mp4` | Missed | 7/13 | 0.49 |
-| `Missed/98_resize.mp4` | Missed | 7/13 | 0.45 |
+| `Made/28_resize.mp4` | Made | 13/14 | 0.29 |
+| `Missed/140_resize.mp4` | Missed | 11/14 | 0.64 |
+| `Made/143_resize.mp4` | Made | 10/14 | 0.37 |
+| `Made/172_resize.mp4` | Made | 10/14 | 0.44 |
+| `Missed/159_resize.mp4` | Missed | 10/14 | 0.53 |
+| `Made/175_resize.mp4` | Made | 9/14 | 0.44 |
+| `Made/198_resize.mp4` | Made | 9/14 | 0.55 |
+| `Made/24_resize.mp4` | Made | 9/14 | 0.37 |
+| `Made/88_resize.mp4` | Made | 9/14 | 0.44 |
+| `Missed/10_resize.mp4` | Missed | 9/14 | 0.55 |
+| `Made/105_resize.mp4` | Made | 8/14 | 0.56 |
+| `Missed/135_resize.mp4` | Missed | 8/14 | 0.58 |
+| `Missed/50_resize.mp4` | Missed | 8/14 | 0.51 |
+| `Made/68_resize.mp4` | Made | 7/14 | 0.63 |
+| `Made/99_resize.mp4` | Made | 7/14 | 0.50 |
+| `Missed/06_resize.mp4` | Missed | 7/14 | 0.57 |
+| `Missed/98_resize.mp4` | Missed | 7/14 | 0.46 |
 
 How each method's errors relate to the others. *On hard clips*: how many of its errors are on the clips above. *Mean κ*: average Cohen's kappa between its calls and each other method's (1 = always the same call, 0 = agreement no better than chance).
 
 | Method | Errors | On hard clips | Mean κ | Most similar |
 |---|---|---|---|---|
-| clip-b32 linear probe (mean) | 13 | 10 | 0.31 | clip-b32 linear probe (seg4) |
-| siglip-b16 linear probe (seg4) | 16 | 11 | 0.35 | siglip-b16 linear probe (mean) |
+| clip-b32 linear probe (mean) | 13 | 11 | 0.35 | clip-b32 linear probe (mean, calibrated) |
+| clip-b32 linear probe (mean, calibrated) | 14 | 11 | 0.38 | clip-b32 linear probe (mean) |
+| siglip-b16 linear probe (seg4) | 16 | 12 | 0.37 | siglip-b16 linear probe (mean) |
 | dinov2-s linear probe (mean) | 17 | 10 | 0.31 | dinov2-s linear probe (seg4) |
-| siglip-b16 linear probe (mean) | 17 | 13 | 0.37 | siglip-b16 linear probe (seg4) |
-| clip-b32 linear probe (seg4) | 18 | 12 | 0.29 | clip-b32 linear probe (mean) |
-| timesformer-b-k400 linear probe (clip) | 20 | 10 | 0.26 | dinov2-s linear probe (seg4) |
-| videomae-b-k400 linear probe (clip) | 21 | 8 | 0.17 | dinov2-s linear probe (mean) |
-| videomae-s-k400 linear probe (clip) | 21 | 11 | 0.25 | siglip-b16 linear probe (mean) |
-| vjepa2-l linear probe (clip) | 21 | 11 | 0.25 | dinov2-s linear probe (mean) |
-| xclip-b32 linear probe (clip) | 21 | 11 | 0.27 | siglip-b16 linear probe (seg4) |
-| dinov2-s linear probe (seg4) | 23 | 11 | 0.23 | dinov2-s linear probe (mean) |
-| clip-b32 zero-shot (text prompts) | 25 | 9 | 0.06 | xclip-b32 linear probe (clip) |
+| siglip-b16 linear probe (mean) | 17 | 14 | 0.38 | siglip-b16 linear probe (seg4) |
+| clip-b32 linear probe (seg4) | 18 | 13 | 0.32 | clip-b32 linear probe (mean, calibrated) |
+| timesformer-b-k400 linear probe (clip) | 20 | 10 | 0.27 | dinov2-s linear probe (seg4) |
+| videomae-b-k400 linear probe (clip) | 21 | 8 | 0.18 | dinov2-s linear probe (mean) |
+| videomae-s-k400 linear probe (clip) | 21 | 11 | 0.26 | siglip-b16 linear probe (mean) |
+| vjepa2-l linear probe (clip) | 21 | 11 | 0.26 | dinov2-s linear probe (mean) |
+| xclip-b32 linear probe (clip) | 21 | 12 | 0.28 | siglip-b16 linear probe (seg4) |
+| dinov2-s linear probe (seg4) | 23 | 11 | 0.22 | dinov2-s linear probe (mean) |
+| clip-b32 zero-shot (text prompts) | 25 | 10 | 0.07 | xclip-b32 linear probe (clip) |
 | xclip-b32 zero-shot (text prompts) | 32 | 7 | 0.00 | – |
 
 Not included yet, because they were run before per-clip predictions were saved: videomae-b-k400 finetune (last 2 blocks + head), videomae-s-k400 finetune (all blocks).
@@ -116,13 +119,14 @@ out-of-fold predictions over all 200 clips and are less noisy than the test ones
 only the linear probes have them. In the diagrams, a point's area grows with the
 number of clips in its bin.
 
-![Reliability diagram of the shipped method](figures/reliability_clip-b32_linear-probe-mean.png)
+![Reliability diagram of the shipped method](figures/reliability_clip-b32_linear-probe-mean-calibrated.png)
 
-The shipped GUI model, clip-b32 linear probe (mean), is trained on all 200 clips, so its calibration is measured on its 5-fold out-of-fold predictions. There its mean shown confidence is 84.2% against an accuracy of 73.5% (over-confident by 10.7 points), with ECE 0.130 and Brier 0.204.
+The shipped GUI model, clip-b32 linear probe (mean, calibrated), is trained on all 200 clips, so its calibration is measured on its 5-fold out-of-fold predictions. There its mean shown confidence is 67.1% against an accuracy of 73.5% (under-confident by 6.4 points), with ECE 0.080, Brier 0.189 and log loss 0.563. Before Platt scaling, clip-b32 linear probe (mean) showed 84.2% confidence for 73.5% accuracy, with ECE 0.130, Brier 0.204 and log loss 1.088.
 
 | Method | Brier (test) | ECE (test) | Brier (5-fold) | ECE (5-fold) | Log loss (5-fold) | Mean confidence vs accuracy (5-fold) |
 |---|---|---|---|---|---|---|
 | clip-b32 linear probe (mean) | 0.149 | 0.040 | 0.204 | 0.130 | 1.088 | 0.84 vs 0.73 |
+| clip-b32 linear probe (mean, calibrated) | 0.178 | 0.126 | 0.189 | 0.080 | 0.563 | 0.67 vs 0.73 |
 | siglip-b16 linear probe (seg4) | 0.201 | 0.063 | 0.242 | 0.197 | 1.000 | 0.86 vs 0.67 |
 | siglip-b16 linear probe (mean) | 0.196 | 0.092 | 0.242 | 0.178 | 1.039 | 0.83 vs 0.68 |
 | dinov2-s linear probe (mean) | 0.211 | 0.164 | 0.214 | 0.163 | 0.897 | 0.86 vs 0.69 |
@@ -136,19 +140,32 @@ The shipped GUI model, clip-b32 linear probe (mean), is trained on all 200 clips
 | clip-b32 zero-shot (text prompts) | 0.258 | 0.092 |  |  |  |  |
 | xclip-b32 zero-shot (text prompts) | 0.296 | 0.241 |  |  |  |  |
 
+The shipped probe before and after Platt scaling, out of fold:
+
+![Reliability diagram of the shipped probe before and after calibration](figures/reliability_shipped_before_after.png)
+
 The top methods with out-of-fold predictions, side by side:
 
 ![Reliability diagram of the top methods](figures/reliability_top_cv5.png)
 
-**The shipped CLIP probe is over-confident.** Its 60 test clips happen to look
-well calibrated, but over 200 out-of-fold clips it claims more than it delivers
-at both ends: when it is above 80% sure a clip was made, about 78% were; when it
-is below 20%, about 19% were made, not 6%. Its 5-fold log loss is worse than
-always saying 50%, because a few confident calls are badly wrong. Every other
-probe is over-confident out of fold too, which is typical of logistic
-regression on a few hundred high-dimensional examples. Read the GUI's "% sure"
-as a ranking, not a probability; temperature or Platt scaling fitted on
-out-of-fold predictions would be the fix.
+**The shipped CLIP probe is now Platt-calibrated.** Without calibration it was
+over-confident out of fold: its 60 test clips happened to look well calibrated,
+but over 200 out-of-fold clips it claimed 84% confidence for 73.5% accuracy, and
+its log loss (1.09) was worse than always saying 50%, because a few confident
+calls were badly wrong. Every other probe is over-confident out of fold too,
+which is typical of logistic regression on a few hundred high-dimensional
+examples. The shipped probe now fits a sigmoid on its scores from an inner
+5-fold split (`CalibratedClassifierCV`, sigmoid). It is evaluated nested, so no
+calibrator ever saw the clips it is scored on. Out of fold, ECE falls from
+0.130 to 0.080 and log loss from 1.09 to 0.56, with the same accuracy (0.735)
+and a slightly higher AUC (0.795 against 0.776). It now leans slightly
+under-confident, and on the 60 test clips its ECE (0.126) is worse than the
+uncalibrated probe's lucky 0.040, with one more test clip wrong and AUC 0.844
+against 0.864, both within noise. Choosing `C` by log loss instead of accuracy
+also calibrated the probe (ECE about 0.04), but it cost about 2 points of
+out-of-fold accuracy on each of 5 fold seeds tried, so it was not shipped. The
+GUI's "% sure" can now be read roughly as a probability: about 70% on average,
+for about 73% accuracy on new clips.
 
 ## Caveats
 

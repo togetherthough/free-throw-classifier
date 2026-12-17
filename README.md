@@ -95,13 +95,15 @@ Drop a clip on the window (or use **Open clip** or **File > Open clip**, Ctrl+O)
 **Made** or **Missed** with a confidence score; a bar runs on the result plate while it works. Space plays and
 pauses, and the bar under the video shows the time; click or drag it to seek. It uses the best
 benchmark method: frozen CLIP-B/32 frame features, averaged over 16 frames, and
-a logistic-regression probe. The trained probe is committed at
+a logistic-regression probe with Platt scaling, so its confidence is calibrated
+(see the benchmark's Calibration section). The trained probe is committed at
 `models/clip-b32-probe.joblib`. The first clip takes a few seconds while CLIP
 loads, and each clip after that takes about 1–2 s on CPU.
 
 The shipped probe is trained on all 200 clips, so it has already seen every
-clip in `data/videos/`. On those clips it is close to 100% sure; expect about
-78% accuracy on new free throws (see the benchmark). To retrain it:
+clip in `data/videos/`. On those clips it is almost always right, even when it
+says it is only 60% sure; on new free throws expect about 75% accuracy (see the
+benchmark). Bundles saved before calibration still load, with a warning. To retrain it:
 
 ```bash
 python -m bench.extract clip-b32
