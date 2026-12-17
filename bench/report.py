@@ -5,7 +5,7 @@ import json
 import logging
 import os
 
-from bench import data, log as bench_log
+from bench import data, errors, log as bench_log, predictions
 from bench.models import SPECS
 from bench.provenance import check_consistent
 
@@ -53,6 +53,18 @@ def render(rows):
     return "\n".join(lines)
 
 
+def render_hard_clips(rows, preds):
+    """The Hard clips section: errors.render over the methods that have per-clip predictions,
+    plus a note naming the table's methods that do not have them yet."""
+    names = {predictions.method_tag(r["model"], r["method"]): f"{r['model']} {r['method']}" for r in rows}
+    text = errors.render(preds, names)
+    missing = sorted(name for tag, name in names.items() if tag not in preds)
+    if missing:
+        text += ("\n\nNot included yet, because they were run before per-clip predictions were saved: "
+                 + ", ".join(missing) + ".")
+    return text
+
+
 def main():
     ap = argparse.ArgumentParser(description="Write results/BENCHMARK.md.")
     bench_log.add_verbosity_args(ap)
@@ -65,7 +77,8 @@ def main():
     table = render(rows)
     tmpl_path = os.path.join(RES, "BENCHMARK.template.md")
     with open(tmpl_path, encoding="utf-8") as f:
-        text = f.read().replace("{{TABLE}}", table).replace("{{N_TEST}}", str(n_test))
+        text = (f.read().replace("{{TABLE}}", table).replace("{{N_TEST}}", str(n_test))
+                .replace("{{HARD_CLIPS}}", render_hard_clips(rows, predictions.load_test())))
     with open(os.path.join(RES, "BENCHMARK.md"), "w", encoding="utf-8") as f:
         f.write(text)
     logger.debug("wrote %d rows to %s", len(rows), os.path.join(RES, "BENCHMARK.md"))

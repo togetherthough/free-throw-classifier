@@ -40,6 +40,13 @@ sleep during some epochs.
 - **V-JEPA 2-L is the most expensive and no better** than the small models
   (9.06 s/clip against 0.64 for VideoMAE-S).
 
+## Hard clips
+
+Which test clips the methods get wrong, from the per-clip predictions in
+`results/predictions/`.
+
+{{HARD_CLIPS}}
+
 ## Caveats
 
 - 200 clips is a very small dataset. A larger one would be needed to separate the
@@ -53,4 +60,7 @@ sleep during some epochs.
 ## Reproduce
 
 See the README. Raw results are in `results/probes.json`, `results/zeroshot.json`
-and `results/finetune/*.json` (including per-epoch history).
+and `results/finetune/*.json` (including per-epoch history). Per-clip predictions
+are in `results/predictions/`: `<model>_<method>.csv` for the test clips, and
+`<model>_<method>_cv5.csv` with 5-fold out-of-fold predictions over all clips
+for the linear probes.
