@@ -51,6 +51,9 @@ Three ways of using them are compared:
 See [`results/BENCHMARK.md`](results/BENCHMARK.md) for the full table,
 including 95% bootstrap confidence intervals. With only 60 test clips, those
 intervals are wide (roughly ±12 points), so treat small differences as noise.
+Its Calibration section checks whether the predicted probabilities (and the GUI's
+"% sure") can be taken at face value, with reliability diagrams in
+`results/figures/`.
 
 ## Usage
 
@@ -64,7 +67,7 @@ python -m bench.run_probes                       # linear probes -> results/prob
 python -m bench.zeroshot                         # zero-shot     -> results/zeroshot.json
 python -m bench.run_finetune videomae-s-k400     # full finetune -> results/finetune/
 python -m bench.run_finetune videomae-b-k400 --blocks 2
-python -m bench.report                           # -> results/BENCHMARK.md
+python -m bench.report                           # -> results/BENCHMARK.md, results/figures/
 ```
 
 `python -m bench.extract videomae-s-k400 clip-b32` runs a subset; features are
@@ -76,7 +79,8 @@ the console or `-q` for warnings and errors only. The GUI writes `gui.log` to
 `%LOCALAPPDATA%\free-throw-classifier\` (`~/.free-throw-classifier/` elsewhere).
 
 Each result row, feature file and the shipped probe carry a `meta` block: git
-commit (and whether the checkout had uncommitted changes), library versions,
+commit (and whether the checkout had uncommitted code changes; edits under
+`results/` and `models/` are outputs and do not count), library versions,
 checkpoint revision, seed, arguments, hashes of the split and the clips used,
 and timing. `bench.report` warns when the rows it combines came from different
 commits or splits, or have no `meta` yet.

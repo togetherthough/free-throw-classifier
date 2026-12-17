@@ -34,7 +34,8 @@ def run_probe(features, splits, how="mean", seed=0):
     """features: {clip_path: array}. splits: {split: [Clip]}.
 
     Trains on train+val (C chosen by inner CV), reports held-out test metrics and
-    5-fold CV accuracy over all clips.
+    5-fold CV accuracy over all clips. "p_made" holds the per-clip probabilities behind
+    them: "test" in splits["test"] order, "cv5" in train + val + test order.
     """
     def xy(clips):
         return (np.stack([pool(features[c.path], how) for c in clips]),
@@ -43,11 +44,13 @@ def run_probe(features, splits, how="mean", seed=0):
     x_tr, y_tr = xy(splits["train"] + splits["val"])
     x_te, y_te = xy(splits["test"])
     clf = make_probe(seed).fit(x_tr, y_tr)
-    test = evaluate(y_te, clf.predict_proba(x_te)[:, 1])
+    test_prob = clf.predict_proba(x_te)[:, 1]
+    test = evaluate(y_te, test_prob)
 
     x_all, y_all = xy(splits["train"] + splits["val"] + splits["test"])
     cv_prob = cross_val_predict(make_probe(seed), x_all, y_all,
                                 cv=StratifiedKFold(5, shuffle=True, random_state=seed),
                                 method="predict_proba")[:, 1]
     cv = evaluate(y_all, cv_prob)
-    return {"test": test, "cv5": {"accuracy": cv["accuracy"], "roc_auc": cv["roc_auc"]}}
+    return {"test": test, "cv5": {"accuracy": cv["accuracy"], "roc_auc": cv["roc_auc"]},
+            "p_made": {"test": test_prob, "cv5": cv_prob}}

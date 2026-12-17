@@ -8,7 +8,7 @@ import time
 import numpy as np
 import torch
 
-from bench import data, log as bench_log
+from bench import data, log as bench_log, predictions
 from bench.metrics import evaluate
 from bench.models import SPECS, preprocess
 from bench.provenance import hf_revision, run_metadata
@@ -79,7 +79,9 @@ def main():
         m = evaluate(y, p)
         meta = run_metadata("zeroshot", started=t0, args={"prompts": PROMPTS}, clips=test,
                             models={name: hf_revision(SPECS[name].hf_id)})
-        results.append({"model": name, "method": "zero-shot (text prompts)", "test": m, "meta": meta})
+        method = "zero-shot (text prompts)"
+        predictions.write(predictions.method_tag(name, method), predictions.rows_for(test, p, "test"))
+        results.append({"model": name, "method": method, "test": m, "meta": meta})
         logger.info("%s: acc %.3f auc %.3f", name, m["accuracy"], m["roc_auc"])
     with open(OUT, "w") as f:
         json.dump(results, f, indent=1)

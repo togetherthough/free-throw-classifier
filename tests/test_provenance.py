@@ -38,6 +38,28 @@ def test_git_info_in_this_checkout_and_outside_one(tmp_path):
     assert meta["git"]["commit"] is None and meta["splits_sha256"] is None
 
 
+def test_dirty_ignores_bench_outputs(tmp_path):
+    import subprocess
+
+    def git(*args):
+        subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True)
+    git("init", "-q")
+    git("config", "user.email", "t@example.com")
+    git("config", "user.name", "t")
+    for rel in ("bench/x.py", "results/probes.json", "models/probe.joblib"):
+        (tmp_path / rel).parent.mkdir(exist_ok=True)
+        (tmp_path / rel).write_text("a")
+    git("add", ".")
+    git("commit", "-q", "-m", "init")
+    assert provenance.git_info(str(tmp_path))["dirty"] is False
+    (tmp_path / "results" / "probes.json").write_text("b")   # a bench step rewrote its output
+    (tmp_path / "models" / "probe.joblib").write_text("b")
+    (tmp_path / "results" / "new.csv").write_text("b")      # untracked output
+    assert provenance.git_info(str(tmp_path))["dirty"] is False
+    (tmp_path / "bench" / "x.py").write_text("b")           # a code change
+    assert provenance.git_info(str(tmp_path))["dirty"] is True
+
+
 def test_splits_hash_ignores_formatting(tmp_path):
     a, b = tmp_path / "a.json", tmp_path / "b.json"
     a.write_text('{"train": ["x"], "test": ["y"]}')

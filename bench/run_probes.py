@@ -5,7 +5,7 @@ import logging
 import os
 import time
 
-from bench import data, log as bench_log
+from bench import data, log as bench_log, predictions
 from bench.extract import FEAT_DIR, feature_path, load_features
 from bench.models import SPECS
 from bench.probe import POOLINGS, run_probe
@@ -23,6 +23,7 @@ def main():
     bench_log.setup("run_probes", args.verbosity)
     splits = data.load_splits()
     all_clips = splits["train"] + splits["val"] + splits["test"]
+    split_of = predictions.split_index(splits)
     results = []
     for name, spec in SPECS.items():
         if not os.path.exists(feature_path(name)):
@@ -36,7 +37,12 @@ def main():
         for how in (POOLINGS if spec.kind == "image" else ("clip",)):
             t0 = time.time()
             r = run_probe(feats, splits, how="mean" if how == "clip" else how, seed=0)
-            results.append({"model": name, "method": f"linear probe ({how})", **r,
+            method = f"linear probe ({how})"
+            p_made = r.pop("p_made")
+            tag = predictions.method_tag(name, method)
+            predictions.write(tag, predictions.rows_for(splits["test"], p_made["test"], "test"))
+            predictions.write(tag + predictions.CV_SUFFIX, predictions.rows_for(all_clips, p_made["cv5"], split_of))
+            results.append({"model": name, "method": method, **r,
                             "sec_per_clip": meta["sec_per_clip"],
                             "meta": run_metadata("run_probes", started=t0, args={"pooling": how}, seed=0,
                                                  clips=all_clips, models={name: revision})})

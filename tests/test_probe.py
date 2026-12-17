@@ -14,6 +14,12 @@ def test_evaluate_perfect_and_inverted():
     assert bad["accuracy"] == 0.0 and bad["roc_auc"] == 0.0
 
 
+def test_evaluate_confusion_counts():
+    m = evaluate([1, 1, 1, 0, 0], [0.9, 0.7, 0.2, 0.6, 0.1])
+    assert m["confusion"] == {"tn": 1, "fp": 1, "fn": 1, "tp": 2}
+    assert evaluate([0, 0], [0.1, 0.2])["confusion"] == {"tn": 2, "fp": 0, "fn": 0, "tp": 0}
+
+
 def test_evaluate_ci_contains_accuracy():
     rng = np.random.default_rng(0)
     y = rng.integers(0, 2, 60)
